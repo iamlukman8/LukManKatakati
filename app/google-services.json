@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "807035804015",
+    "firebase_url": "https://futafuti-tash-4e891-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "futafuti-tash-4e891",
+    "storage_bucket": "futafuti-tash-4e891.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:807035804015:android:36a7c7ae9a95dd9958709a",
+        "android_client_info": {
+          "package_name": "com.lukman.katakati"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBdJBb0z7s8sOFTmGasd3el_3RJuDme98I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
