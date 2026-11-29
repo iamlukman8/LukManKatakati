@@ -200,6 +200,7 @@ fun RulesContent() {
         Spacer(Modifier.height(8.dp))
         Text(s.scoringTitle, color = TableColors.GoldLight, style = MaterialTheme.typography.titleSmall)
         val rows = listOf(
+            listOf(Card(Rank.TWO, Suit.HEARTS), Card(Rank.SEVEN, Suit.DIAMONDS), Card(Rank.TEN, Suit.HEARTS)) to -1,
             listOf(Card(Rank.ACE, Suit.SPADES)) to 10,
             listOf(Card(Rank.ACE, Suit.HEARTS), Card(Rank.ACE, Suit.DIAMONDS)) to 1,
             listOf(Card(Rank.ACE, Suit.CLUBS)) to 0,
@@ -214,8 +215,12 @@ fun RulesContent() {
                     cards.forEach { GameCard(it, 30.dp, elevation = 1.dp) }
                 }
                 Text(
-                    if (cards.size > 1 && points > 0) s.pointsEach(points) else s.points(points),
-                    color = if (points > 0) TableColors.GoldLight else TableColors.Cream.copy(alpha = 0.7f),
+                    when {
+                        points < 0 -> s.redNumberPoints
+                        cards.size > 1 && points > 0 -> s.pointsEach(points)
+                        else -> s.points(points)
+                    },
+                    color = if (points != 0) TableColors.GoldLight else TableColors.Cream.copy(alpha = 0.7f),
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
@@ -223,5 +228,8 @@ fun RulesContent() {
         Text(s.blackFacesNote, color = TableColors.Cream.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
         Text(s.numberCardsNote, color = TableColors.Cream.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
         Text(s.leftoverNote, color = TableColors.Cream.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(6.dp))
+        Text(s.quotaTitle, color = TableColors.GoldLight, style = MaterialTheme.typography.titleSmall)
+        Text(s.quotaNote, color = TableColors.Cream, style = MaterialTheme.typography.bodySmall)
     }
 }

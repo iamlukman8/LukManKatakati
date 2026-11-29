@@ -42,8 +42,8 @@ import com.lukman.katakati.ui.splash.CardFan
 import com.lukman.katakati.ui.theme.TableColors
 
 object AppInfo {
-    const val NAME = "LukMan কাটাকাটি"
-    const val VERSION = "1.0.0"
+    const val NAME = "ফুটাফুটি তাশ"
+    const val VERSION = "2.0.0"
     const val DEVELOPER = "LukMan LuMan"
     const val CONTACT = "01771848594"
     const val COPYRIGHT = "Copyright © 2026 LukMan. All Rights Reserved."

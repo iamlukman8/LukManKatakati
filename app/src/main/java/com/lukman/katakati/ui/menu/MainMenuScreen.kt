@@ -75,7 +75,8 @@ fun MainMenuScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             CardFan(spread = 1f, cardWidth = 54.dp)
-            Text("LukMan কাটাকাটি", color = TableColors.GoldLight, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+            Text("ফুটাফুটি তাশ", color = TableColors.GoldLight, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+            Text("by LukMan", color = TableColors.Cream.copy(alpha = 0.6f), fontSize = 13.sp, letterSpacing = 2.sp)
             Text(s.menuSubtitle, color = TableColors.Cream.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(18.dp))
 

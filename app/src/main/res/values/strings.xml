@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- In-app texts (Bengali + English) live in i18n/AppStrings.kt so the language can switch instantly. -->
-    <string name="app_name">LukMan কাটাকাটি</string>
+    <string name="app_name">ফুটাফুটি তাশ</string>
 </resources>

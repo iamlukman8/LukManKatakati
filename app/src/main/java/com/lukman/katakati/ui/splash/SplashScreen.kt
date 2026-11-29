@@ -72,7 +72,7 @@ fun SplashScreen(onFinished: () -> Unit) {
             CardFan(fan.value, 78.dp)
             Spacer(Modifier.height(24.dp))
             Text("LukMan", color = TableColors.Cream, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = 4.sp)
-            Text("কাটাকাটি", color = TableColors.GoldLight, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold)
+            Text("ফুটাফুটি তাশ", color = TableColors.GoldLight, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
             Spacer(Modifier.height(8.dp))
             Text(
                 s.splashTagline,

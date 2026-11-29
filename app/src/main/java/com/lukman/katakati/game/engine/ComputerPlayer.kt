@@ -7,6 +7,7 @@ import com.lukman.katakati.game.model.GamePhase
 import com.lukman.katakati.game.model.GameState
 import com.lukman.katakati.game.model.PlayerState
 import com.lukman.katakati.game.model.Rank
+import com.lukman.katakati.game.model.Suit
 import kotlin.random.Random
 
 /**
@@ -43,6 +44,9 @@ data class AiView(
 
     fun unseenOfRank(rank: Rank): Int = unseen.count { it.rank == rank }
 
+    /** Unseen cards that could collect [card] (same rank and colour). */
+    fun unseenPartners(card: Card): Int = unseen.count { isPartner(it, card) }
+
     /** Current score of every player including the points they have collected this round. */
     val liveScores: List<Int> get() = totals.indices.map { totals[it] + Scoring.points(collected[it]) }
 
@@ -61,6 +65,9 @@ data class AiView(
         )
     }
 }
+
+/** Two cards of the same rank and colour: either one can collect the other. */
+fun isPartner(a: Card, b: Card): Boolean = a.rank == b.rank && a.suit.isRed == b.suit.isRed
 
 /**
  * Offline computer opponent with three strengths.
@@ -120,13 +127,15 @@ object ComputerPlayer {
     private fun easyScore(view: AiView, card: Card, random: Random): Double {
         val matches = GameEngine.matchingCards(view.table, card)
         return if (matches.isNotEmpty()) {
-            // Any capture is fine; a little randomness so it does not always pick the best one.
-            1000.0 + random.nextDouble() * 10.0
+            // Like a beginner it sometimes overlooks a capture, and never looks for the best one.
+            if (random.nextDouble() < EASY_MISS_CHANCE) -1.0 + random.nextDouble() else 1000.0 + random.nextDouble() * 10.0
         } else {
-            // Do not throw away a point card if a worthless card can be played instead.
+            // Still never throws away a point card when a worthless card can be played instead.
             -Scoring.pointsFor(card) * 10.0 + random.nextDouble()
         }
     }
+
+    private const val EASY_MISS_CHANCE = 0.35
 
     // ---------------------------------------------------------------------------------------
     // MEDIUM: greedy, keeps valuable cards
@@ -137,8 +146,15 @@ object ComputerPlayer {
         return if (matches.isNotEmpty()) {
             10_000.0 + Scoring.points(matches + card) * 100.0 + matches.size * 10.0
         } else {
-            val partnersInHand = view.hand.count { it != card && it.rank == card.rank }
-            -Scoring.pointsFor(card) * 100.0 + partnersInHand * 20.0
+            // A dropped card can only be taken with its same-colour partner. If I hold the partner
+            // it is safe (I can take it back); if the partner is already gone it is safe too.
+            val partnersInHand = view.hand.count { it != card && isPartner(it, card) }
+            val exposed = when {
+                partnersInHand > 0 -> 0.0
+                view.unseenPartners(card) > 0 -> 1.0
+                else -> 0.1
+            }
+            -Scoring.pointsFor(card) * exposed * 100.0 - Scoring.pointsFor(card) * 5.0 + partnersInHand * 20.0
         }
     }
 
@@ -146,9 +162,9 @@ object ComputerPlayer {
     // HARD: card counting + opponent awareness
     // ---------------------------------------------------------------------------------------
 
-    /** Probability that at least one opponent holds a card of this rank right now. */
-    internal fun probabilityOpponentHolds(view: AiView, rank: Rank): Double {
-        val copies = view.unseenOfRank(rank)
+    /** Probability that at least one opponent holds a card that can collect [card] right now. */
+    internal fun probabilityOpponentHolds(view: AiView, card: Card): Double {
+        val copies = view.unseenPartners(card)
         val unseen = view.unseen.size
         val inHands = view.opponentHandCards.coerceAtMost(unseen)
         if (copies == 0 || inHands == 0 || unseen == 0) return 0.0
@@ -177,7 +193,7 @@ object ComputerPlayer {
 
     /** The center after playing [card] (before the draw). */
     private fun tableAfterPlaying(table: List<Card>, card: Card): List<Card> =
-        if (table.any { it.rank == card.rank }) table.filterNot { it.rank == card.rank } else table + card
+        GameEngine.matchingCards(table, card).let { matches -> if (matches.isEmpty()) table + card else table - matches.toSet() }
 
     /**
      * Expected points collected by the card turned over from the draw pile after this move.
@@ -188,13 +204,13 @@ object ComputerPlayer {
         val cut = view.cutCard
         if (cut != null && view.nextDrawIsCutCard) {
             // The last card of the pile is the card everyone saw at the cut.
-            val group = tableAfter.filter { it.rank == cut.rank }
+            val group = GameEngine.matchingCards(tableAfter, cut)
             return if (group.isEmpty()) 0.0 else (Scoring.points(group) + Scoring.pointsFor(cut)).toDouble()
         }
         if (view.unseen.isEmpty()) return 0.0
         var total = 0.0
         for (u in view.unseen) {
-            val group = tableAfter.filter { it.rank == u.rank }
+            val group = GameEngine.matchingCards(tableAfter, u)
             if (group.isNotEmpty()) total += Scoring.points(group) + Scoring.pointsFor(u)
         }
         return total / view.unseen.size
@@ -211,8 +227,8 @@ object ComputerPlayer {
         }
 
         val points = Scoring.pointsFor(card)
-        val copiesUnseen = view.unseenOfRank(card.rank)
-        val partnersInHand = view.hand.count { it != card && it.rank == card.rank }
+        val copiesUnseen = view.unseenPartners(card)
+        val partnersInHand = view.hand.count { it != card && isPartner(it, card) }
 
         // A "dead" card: every other card of its rank is already seen and none is in my hand,
         // so nobody can ever collect it. Holding it is useless, so drop it first.
@@ -222,20 +238,20 @@ object ComputerPlayer {
         val cut = view.cutCard
         val selfFlip = when {
             view.drawPileSize == 0 -> 0.0
-            cut != null && view.nextDrawIsCutCard -> if (cut.rank == card.rank) 1.0 else 0.0
+            cut != null && view.nextDrawIsCutCard -> if (isPartner(cut, card)) 1.0 else 0.0
             view.unseen.isEmpty() -> 0.0
             else -> copiesUnseen.toDouble() / view.unseen.size
         }
-        val p = probabilityOpponentHolds(view, card.rank) * (1.0 - selfFlip)
+        val p = probabilityOpponentHolds(view, card) * (1.0 - selfFlip)
         // Chance that one particular unseen card is in an opponent's hand (not in the pile).
         val perCard = if (view.unseen.isEmpty()) 0.0 else view.opponentHandCards.toDouble() / view.unseen.size
         // Dropping this card lets an opponent collect it AND safely bank their own valuable card
         // of the same rank (e.g. dropping K♠ helps whoever holds K♥).
-        val bankedByOpponents = view.unseen.filter { it.rank == card.rank }.sumOf { Scoring.pointsFor(it) } * perCard * (1.0 - selfFlip)
+        val bankedByOpponents = view.unseen.filter { isPartner(it, card) }.sumOf { Scoring.pointsFor(it) } * perCard * (1.0 - selfFlip)
         val expectedLoss = (p * points + bankedByOpponents) * threat
         // If I hold another card of this rank I may collect this one back on my next turn,
         // banking my own valuable card too.
-        val bestPartner = view.hand.filter { it != card && it.rank == card.rank }.maxOfOrNull { Scoring.pointsFor(it) } ?: 0
+        val bestPartner = view.hand.filter { it != card && isPartner(it, card) }.maxOfOrNull { Scoring.pointsFor(it) } ?: 0
         val comeBack = if (partnersInHand > 0) (1.0 - p) * (points + bestPartner + 1) * 0.8 else 0.0
         // A card left in hand still has a chance to capture later; valuable ones are worth keeping.
         val keepValue = points * 0.3
@@ -252,11 +268,11 @@ object ComputerPlayer {
      */
     private fun hardCandidates(view: AiView): List<Card> {
         val hand = view.hand.distinct()
-        val captures = hand.filter { card -> view.table.any { it.rank == card.rank } }
+        val captures = hand.filter { card -> GameEngine.matchingCards(view.table, card).isNotEmpty() }
         val harmlessDrops = hand.filter { card ->
             card !in captures && (
                 Scoring.pointsFor(card) == 0 ||
-                    (view.unseenOfRank(card.rank) == 0 && hand.none { it != card && it.rank == card.rank })
+                    (view.unseenPartners(card) == 0 && hand.none { it != card && isPartner(it, card) })
                 )
         }
         val preferred = captures + harmlessDrops
@@ -266,25 +282,25 @@ object ComputerPlayer {
     private fun hardChoice(view: AiView, random: Random, budget: Int): Card {
         val hand = hardCandidates(view)
         if (hand.size == 1) return hand[0]
+        // Start from the solid MEDIUM move; switch only if looking ahead finds a clearly better one.
+        val baseline = hand.maxByOrNull { mediumScore(view, it) } ?: hand[0]
         val movesLeft = view.handSizes.sum().coerceAtLeast(1)
         val samples = (budget / (hand.size * movesLeft)).coerceIn(MIN_SAMPLES, MAX_SAMPLES)
         val threat = threatFactor(view)
         // The same imagined deals are used for every candidate card, so they are compared fairly.
         val worlds = List(samples) { imagineDeal(view, random) }
-        var bestCard = hand[0]
-        var bestValue = Double.NEGATIVE_INFINITY
-        for (card in hand) {
+        val values = hand.associateWith { card ->
             var total = 0.0
             for (world in worlds) total += playOut(world, view, card, threat)
-            // The quick heuristic only breaks near-ties.
-            val value = total / samples + hardScore(view, card) * 1e-6
-            if (value > bestValue) {
-                bestValue = value
-                bestCard = card
-            }
+            total / samples
         }
-        return bestCard
+        val best = values.maxByOrNull { it.value }?.key ?: baseline
+        val gain = (values[best] ?: 0.0) - (values[baseline] ?: 0.0)
+        return if (gain > SWITCH_MARGIN) best else baseline
     }
+
+    /** Points the look-ahead must gain over the MEDIUM move before HARD trusts it. */
+    private const val SWITCH_MARGIN = 0.75
 
     /** A possible game consistent with everything this player can see. */
     private fun imagineDeal(view: AiView, random: Random): GameState {
@@ -324,7 +340,7 @@ object ComputerPlayer {
         var guard = 0
         while (s.phase == GamePhase.PLAYING && guard < 200) {
             val p = s.currentPlayer
-            s = GameEngine.play(s, p, greedyCard(s.players[p].hand, s.table)).after
+            s = GameEngine.play(s, p, greedyCard(s, p)).after
             guard++
         }
         val gains = s.players.indices.map { i -> Scoring.points(s.players[i].captured) - Scoring.points(view.collected[i]) }
@@ -336,21 +352,42 @@ object ComputerPlayer {
         return mine - threat * (0.5 * strongest + 0.5 * average)
     }
 
-    /** Fast MEDIUM-like choice used inside the look-ahead. */
-    private fun greedyCard(hand: List<Card>, table: List<Card>): Card {
+    /** The same-colour card of the same rank (♥↔♦, ♠↔♣). */
+    private fun partnerOf(card: Card): Card = Card(
+        card.rank,
+        when (card.suit) {
+            Suit.HEARTS -> Suit.DIAMONDS
+            Suit.DIAMONDS -> Suit.HEARTS
+            Suit.SPADES -> Suit.CLUBS
+            Suit.CLUBS -> Suit.SPADES
+        },
+    )
+
+    /** Fast MEDIUM-like choice used inside the look-ahead (it plays an imagined game). */
+    private fun greedyCard(state: GameState, player: Int): Card {
+        val hand = state.players[player].hand
+        val table = state.table
         var best = hand[0]
         var bestScore = Int.MIN_VALUE
         for (card in hand) {
             var capture = 0
             var count = 0
-            for (t in table) if (t.rank == card.rank) {
+            val sameRank = table.count { it.rank == card.rank }
+            for (t in table) if (t.rank == card.rank && (sameRank >= 3 || t.suit.isRed == card.suit.isRed)) {
                 capture += Scoring.pointsFor(t)
                 count++
             }
             val score = if (count > 0) {
                 100_000 + (capture + Scoring.pointsFor(card)) * 100 + count
             } else {
-                -Scoring.pointsFor(card) * 100 + hand.count { it !== card && it.rank == card.rank } * 20
+                val points = Scoring.pointsFor(card)
+                val partner = partnerOf(card)
+                val exposed = when {
+                    partner in hand -> 0
+                    state.players.any { partner in it.captured } -> 1
+                    else -> 10
+                }
+                -points * exposed * 10 - points * 5 + (if (partner in hand) 20 else 0)
             }
             if (score > bestScore) {
                 bestScore = score

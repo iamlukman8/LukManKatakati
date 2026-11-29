@@ -1,6 +1,6 @@
-# LukMan কাটাকাটি
+# ফুটাফুটি তাশ (Futafuti Tash) — by LukMan
 
-A complete, offline Bengali card game (কাটাকাটি) for Android 8.0+, written in Kotlin with Jetpack Compose.
+A complete Bengali card game (ফুটাফুটি তাশ) for Android 8.0+, written in Kotlin with Jetpack Compose.
 
 - **Developed by:** LukMan LuMan · **Contact:** 01771848594
 - Copyright © 2026 LukMan. All Rights Reserved.
@@ -53,8 +53,13 @@ If the run shows a red ❌, open it and copy the error lines; they explain what 
 5. So every turn uses one card from the hand and one from the pile; with 2/3/4 players both run out together, which ends the round.
 6. Round points are added to each player's total. First to **60** wins.
 
-**Scoring (nothing else scores):** A♠ = 10 · A♥ = 1 · A♦ = 1 · A♣ = 0 · J♥ J♦ Q♥ Q♦ K♥ K♦ = 10 each · black J/Q/K = 0 · 2–10 = 0.
-One full deck is worth 72 points.
+**Collecting:** a card takes center cards of the same rank **and the same colour** (red takes red, black takes black).
+If one card brings all four cards of a rank together (three were in the center), it takes all four whatever the colour.
+The turned-over draw card follows the same rule.
+
+**Scoring:** red 2–10 = the number on the card · red J/Q/K = 10 each · A♥ = 1 · A♦ = 1 · A♠ = 10 · every other black card = 0.
+One deck is worth 180 points. At the end of a round only the points **above your share** are added to your total:
+above 90 with 2 players, above 60 with 3, above 45 with 4 (fewer adds 0). First to **60** in total wins.
 
 **Decisions where the specification was silent:**
 - The collected pile includes the card you played (otherwise that card would vanish).

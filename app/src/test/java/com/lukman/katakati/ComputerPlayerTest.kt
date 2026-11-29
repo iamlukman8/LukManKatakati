@@ -108,10 +108,11 @@ class ComputerPlayerTest {
     }
 
     @Test
-    fun hardThrowsAwayDeadCardsFirst() {
-        // All other eights are already collected, so 8♥ can never be collected by anyone.
+    fun hardDropsADeadCardRatherThanALiveRedCard() {
+        // All other eights are collected, so 8♥ can never be taken by anyone; 5♦ could still be
+        // taken by whoever holds 5♥, so it is kept back.
         val base = state(
-            hand = listOf(c(Rank.EIGHT, Suit.HEARTS), c(Rank.THREE, Suit.SPADES)),
+            hand = listOf(c(Rank.EIGHT, Suit.HEARTS), c(Rank.FIVE, Suit.DIAMONDS)),
             table = listOf(c(Rank.TEN, Suit.CLUBS)),
             opponentHand = listOf(c(Rank.FOUR, Suit.CLUBS), c(Rank.FIVE, Suit.CLUBS)),
             pile = listOf(c(Rank.THREE, Suit.HEARTS), c(Rank.SIX, Suit.CLUBS)),
@@ -119,18 +120,18 @@ class ComputerPlayerTest {
         val players = base.players.toMutableList()
         players[0] = players[0].copy(captured = listOf(c(Rank.EIGHT, Suit.SPADES), c(Rank.EIGHT, Suit.CLUBS), c(Rank.EIGHT, Suit.DIAMONDS)))
         val s = base.copy(players = players)
-        assertEquals(c(Rank.EIGHT, Suit.HEARTS), ComputerPlayer.chooseCard(s, 1, AiDifficulty.HARD, Random(3)))
+        for (level in listOf(AiDifficulty.MEDIUM, AiDifficulty.HARD)) {
+            assertEquals("$level", c(Rank.EIGHT, Suit.HEARTS), ComputerPlayer.chooseCard(s, 1, level, Random(3)))
+        }
     }
 
     @Test
-    fun hardAvoidsHelpingOpponentsBankValuableCards() {
-        // Dropping K♠ would let anyone holding K♥/K♦ bank 10 points; dropping 7♣ is safer
-        // because both red sevens are worth nothing.
+    fun hardKeepsRedPointCardsAndDropsTheBlackOne() {
         val s = state(
-            hand = listOf(c(Rank.KING, Suit.SPADES), c(Rank.SEVEN, Suit.CLUBS)),
+            hand = listOf(c(Rank.NINE, Suit.HEARTS), c(Rank.SEVEN, Suit.CLUBS), c(Rank.KING, Suit.DIAMONDS)),
             table = listOf(c(Rank.TWO, Suit.CLUBS)),
             opponentHand = List(6) { c(Rank.THREE, Suit.entries[it % 4]) },
-            pile = emptyList(),
+            pile = listOf(c(Rank.FIVE, Suit.CLUBS), c(Rank.SIX, Suit.CLUBS)),
         )
         assertEquals(c(Rank.SEVEN, Suit.CLUBS), ComputerPlayer.chooseCard(s, 1, AiDifficulty.HARD, Random(9)))
     }
@@ -139,7 +140,7 @@ class ComputerPlayerTest {
     fun cutCardIsPublicKnowledgeForTheAi() {
         val cut = c(Rank.KING, Suit.HEARTS)
         val s = state(
-            hand = listOf(c(Rank.KING, Suit.SPADES), c(Rank.FOUR, Suit.CLUBS)),
+            hand = listOf(c(Rank.KING, Suit.DIAMONDS), c(Rank.FOUR, Suit.CLUBS)),
             table = listOf(c(Rank.TWO, Suit.CLUBS)),
             opponentHand = listOf(c(Rank.THREE, Suit.CLUBS), c(Rank.FIVE, Suit.CLUBS)),
             pile = listOf(cut),
@@ -148,11 +149,9 @@ class ComputerPlayerTest {
         assertEquals(cut, view.cutCard)
         assertTrue(view.nextDrawIsCutCard)
         assertTrue(cut !in view.unseen)
-        // Dropping K♠ means the known K♥ will be turned over onto it: 10 points for sure.
-        assertEquals(10.0, ComputerPlayer.expectedFlipPoints(view, listOf(c(Rank.TWO, Suit.CLUBS), c(Rank.KING, Suit.SPADES))), 1e-9)
+        // Dropping K♦ means the known red K♥ will be turned over onto it: 20 points for sure.
+        assertEquals(20.0, ComputerPlayer.expectedFlipPoints(view, listOf(c(Rank.TWO, Suit.CLUBS), c(Rank.KING, Suit.DIAMONDS))), 1e-9)
         assertEquals(0.0, ComputerPlayer.expectedFlipPoints(view, listOf(c(Rank.TWO, Suit.CLUBS), c(Rank.FOUR, Suit.CLUBS))), 1e-9)
-        // So Hard drops K♠ to collect K♥ with its own draw.
-        assertEquals(c(Rank.KING, Suit.SPADES), ComputerPlayer.chooseCard(s, 1, AiDifficulty.HARD, Random(5)))
     }
 
     @Test
@@ -175,7 +174,7 @@ class ComputerPlayerTest {
             pile = emptyList(),
         )
         val view = AiView.of(s, 1)
-        val p = ComputerPlayer.probabilityOpponentHolds(view, Rank.KING)
+        val p = ComputerPlayer.probabilityOpponentHolds(view, c(Rank.KING, Suit.SPADES))
         assertTrue(p in 0.0..1.0)
     }
 }

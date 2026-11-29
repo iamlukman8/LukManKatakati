@@ -84,8 +84,8 @@ abstract class AppStrings {
     abstract val scoreShort: String
     abstract val collectedShort: String
     abstract val thinking: String
-    abstract fun seatSummary(cards: Int, points: Int): String
-    abstract fun roundPointsShort(points: Int): String
+    abstract fun seatSummary(cards: Int, points: Int, quota: Int): String
+    abstract fun roundPointsShort(points: Int, quota: Int): String
     abstract val drawPile: String
     abstract val dealing: String
     abstract fun dealingBy(dealer: String): String
@@ -93,6 +93,8 @@ abstract class AppStrings {
     abstract fun cutTitle(dealer: String): String
     abstract fun cutExplain(card: String): String
     abstract fun lastCardIs(card: String): String
+    abstract val cutPreviewTitle: String
+    abstract val cutPreviewHint: String
     abstract fun computerThinking(name: String): String
     abstract fun turnOf(name: String): String
     abstract fun yourTurn(name: String): String
@@ -132,7 +134,11 @@ abstract class AppStrings {
 
     // ----- Round result & winner -----
     abstract fun roundOverTitle(n: Int): String
-    abstract fun roundOverSubtitle(target: Int): String
+    abstract fun roundOverSubtitle(quota: Int, target: Int): String
+    abstract fun collectedVsQuota(points: Int, quota: Int): String
+    abstract val redNumberPoints: String
+    abstract val quotaTitle: String
+    abstract val quotaNote: String
     abstract fun leftoverCards(n: Int): String
     abstract val tieBreakExplain: String
     abstract val nextRound: String
@@ -332,8 +338,8 @@ object BanglaStrings : AppStrings() {
     override val nameDuplicate = "এই নামটি আগেই দেওয়া হয়েছে"
     override val quickRulesTitle = "সংক্ষেপে নিয়ম"
     override fun quickRules(cards: Int, target: Int) =
-        "প্রত্যেকে ${num(cards)}টি কার্ড পাবে, মাঝে ৪টি কার্ড খোলা থাকবে। একটি কার্ড খেলুন — মাঝের একই মানের সব কার্ড আপনার। " +
-            "তারপর ড্র পাইলের একটি কার্ড উল্টাতে হবে — মাঝের কার্ডের সাথে মিললে সেটাও আপনার সংগ্রহে, না মিললে মাঝখানে থাকবে। প্রথমে ${num(target)} পয়েন্ট পেলে জয়।"
+        "প্রত্যেকে ${num(cards)}টি কার্ড পাবে, মাঝে ৪টি কার্ড খোলা থাকবে। একটি কার্ড খেলুন — মাঝের একই মানের একই রঙের কার্ড আপনার (লাল দিয়ে লাল, কালো দিয়ে কালো; চারটি একসাথে হলে চারটিই)। " +
+            "তারপর ড্র পাইলের একটি কার্ড উল্টাতে হবে — মিললে সেটাও আপনার, না মিললে মাঝখানে থাকবে। রাউন্ডে ভাগের বেশি পয়েন্টই শুধু যোগ হয়; প্রথমে মোট ${num(target)} পয়েন্ট পেলে জয়।"
     override val startGame = "খেলা শুরু করুন"
     override val unfinishedGameTitle = "অসমাপ্ত খেলা আছে"
     override val unfinishedGameMessage = "একটি অসমাপ্ত খেলা সেভ করা আছে। নতুন খেলা শুরু করলে সেটি মুছে যাবে।"
@@ -348,15 +354,17 @@ object BanglaStrings : AppStrings() {
     override val scoreShort = "স্কোর"
     override val collectedShort = "সংগ্রহ"
     override val thinking = "ভাবছে…"
-    override fun seatSummary(cards: Int, points: Int) = "সংগ্রহ ${num(cards)} · +${num(points)}"
-    override fun roundPointsShort(points: Int) = "এই রাউন্ডে +${num(points)}"
+    override fun seatSummary(cards: Int, points: Int, quota: Int) = "সংগ্রহ ${num(cards)} · ${num(points)}/${num(quota)}"
+    override fun roundPointsShort(points: Int, quota: Int) = "এই রাউন্ডে ${num(points)}/${num(quota)}"
     override val drawPile = "ড্র পাইল"
     override val dealing = "কার্ড বাটা হচ্ছে…"
     override fun dealingBy(dealer: String) = "$dealer কার্ড বাটছেন…"
     override fun cutBanner(dealer: String) = "$dealer তাস কাটলেন"
     override fun cutTitle(dealer: String) = "$dealer তাস কাটলেন — উপরের কার্ড"
     override fun cutExplain(card: String) = "$card সবাইকে দেখানো হলো। এটি ড্র পাইলের একদম শেষে রাখা হচ্ছে, তাই রাউন্ডের শেষে এটিই শেষ কার্ড হিসেবে উল্টানো হবে।"
-    override fun lastCardIs(card: String) = "শেষ কার্ড: $card"
+    override fun lastCardIs(card: String) = "শেষ কার্ড: $card (দেখতে ট্যাপ করুন)"
+    override val cutPreviewTitle = "ড্র পাইলের শেষ কার্ড"
+    override val cutPreviewHint = "তাস কাটার সময় সবাইকে দেখানো এই কার্ডটি রাউন্ডের শেষে উল্টানো হবে। ৩ সেকেন্ড পর বন্ধ হবে, অথবা ট্যাপ করুন।"
     override fun computerThinking(name: String) = "$name ভাবছে…"
     override fun turnOf(name: String) = "$name-এর পালা"
     override fun yourTurn(name: String) = "$name, আপনার পালা — একটি কার্ড বেছে খেলুন"
@@ -393,11 +401,12 @@ object BanglaStrings : AppStrings() {
         "যিনি কার্ড বাটবেন তিনি প্রথমে তাস কাটবেন। কাটার পর উপরের কার্ডটি সবাইকে দেখিয়ে ড্র পাইলের একদম শেষে রাখা হয় — তাই ড্র পাইলের শেষ কার্ডটি সবার জানা।",
         "কার্ড বাটার পর মাঝখানে ৪টি কার্ড খোলা রাখা হয়; বাকি কার্ড ড্র পাইলে থাকে।",
         "পালা অনুযায়ী প্রত্যেকে ঠিক একটি কার্ড খেলে।",
-        "খেলা কার্ডের মান মাঝের এক বা একাধিক কার্ডের সাথে মিললে (৭-৭, Q-Q, K-K, A-A) মাঝের ওই মানের সব কার্ড এবং খেলা কার্ডটি খেলোয়াড় নিয়ে নেয়।",
+        "খেলা কার্ডটি মাঝের একই মানের ও একই রঙের কার্ড নিয়ে নেয় — লাল দিয়ে লাল, কালো দিয়ে কালো। যেমন লাল ৭ দিয়ে লাল ৭ নেওয়া যায়, কিন্তু কালো ৭ নেওয়া যায় না।",
+        "তবে একটি কার্ডের চালে একই মানের চারটি কার্ড একসাথে হয়ে গেলে (মাঝে তিনটি ছিল) রঙ যা-ই হোক, চারটিই নেওয়া যায়।",
         "না মিললে খেলা কার্ডটি মাঝখানে খোলা অবস্থায় থেকে যায়।",
-        "প্রতিটি চালের পর ড্র পাইলের ওপরের কার্ডটি উল্টানো বাধ্যতামূলক — কার্ড নিলেও। উল্টানো কার্ড হাতে যায় না: মাঝের কোনো কার্ডের সাথে মিললে মাঝের ওই মানের সব কার্ড ও উল্টানো কার্ডটি খেলোয়াড়ের সংগ্রহে যোগ হয়; না মিললে কার্ডটি মাঝখানে খোলা থাকে।",
+        "প্রতিটি চালের পর ড্র পাইলের ওপরের কার্ডটি উল্টানো বাধ্যতামূলক — কার্ড নিলেও। উল্টানো কার্ড হাতে যায় না: একই নিয়মে মাঝের কার্ডের সাথে মিললে সেগুলো ও উল্টানো কার্ডটি খেলোয়াড়ের সংগ্রহে যোগ হয়; না মিললে কার্ডটি মাঝখানে খোলা থাকে।",
         "ড্র পাইল শেষ হয়ে গেলে এবং কারো হাতে কার্ড না থাকলে রাউন্ড শেষ।",
-        "সংগ্রহ করা কার্ড থেকে পয়েন্ট গুনে আগের মোট স্কোরের সাথে যোগ করা হয়।",
+        "রাউন্ড শেষে সংগ্রহের পয়েন্ট গোনা হয়। শুধু ভাগের বেশি অংশ মোট স্কোরে যোগ হয়: ২ জনে ৯০-এর বেশি, ৩ জনে ৬০-এর বেশি, ৪ জনে ৪৫-এর বেশি। কম হলে কিছু যোগ হয় না।",
         "যে প্রথমে ৬০ পয়েন্টে পৌঁছায় সে জেতে। একই রাউন্ডে একাধিক জন ৬০ পার করলে যার পয়েন্ট বেশি সে জেতে; সমান হলে আরেকটি রাউন্ড হয়।",
         "পরের খেলোয়াড় চাল দেওয়ার আগে শেষ চালটি ফেরত নেওয়া যায় (হটস্পট খেলায় নয়)।",
     )
@@ -405,11 +414,15 @@ object BanglaStrings : AppStrings() {
     override fun points(points: Int) = "${num(points)} পয়েন্ট"
     override fun pointsEach(points: Int) = "প্রতিটি ${num(points)} পয়েন্ট"
     override val blackFacesNote = "কালো J, Q, K = ০ পয়েন্ট"
-    override val numberCardsNote = "২ থেকে ১০ পর্যন্ত সব কার্ড = ০ পয়েন্ট"
+    override val numberCardsNote = "কালো ২ থেকে ১০ = ০ পয়েন্ট। পুরো প্যাকে মোট ১৮০ পয়েন্ট।"
     override val leftoverNote = "রাউন্ড শেষে মাঝখানে থেকে যাওয়া কার্ডে কেউ পয়েন্ট পায় না।"
 
     override fun roundOverTitle(n: Int) = "রাউন্ড ${num(n)} শেষ"
-    override fun roundOverSubtitle(target: Int) = "সংগ্রহ করা কার্ডের পয়েন্ট মোট স্কোরে যোগ হয়েছে। লক্ষ্য ${num(target)} পয়েন্ট।"
+    override fun roundOverSubtitle(quota: Int, target: Int) = "এই রাউন্ডে ${num(quota)}-এর বেশি পয়েন্টই শুধু মোট স্কোরে যোগ হয়েছে। জিততে মোট ${num(target)} পয়েন্ট লাগবে।"
+    override fun collectedVsQuota(points: Int, quota: Int) = "সংগ্রহের পয়েন্ট ${num(points)} (ভাগ ${num(quota)})"
+    override val redNumberPoints = "লাল ২–১০: কার্ডের সংখ্যা যত, তত পয়েন্ট"
+    override val quotaTitle = "রাউন্ডের স্কোর"
+    override val quotaNote = "রাউন্ড শেষে শুধু ভাগের বেশি পয়েন্ট যোগ হয়: ২ জনে ৯০, ৩ জনে ৬০, ৪ জনে ৪৫-এর বেশি যত পয়েন্ট, ততটুকু। যেমন ২ জনে ১১০ পেলে +২০, ৮০ পেলে ০।"
     override fun leftoverCards(n: Int) = "মাঝখানে ${num(n)}টি কার্ড থেকে গেছে (কোনো পয়েন্ট নেই)"
     override val tieBreakExplain = "একাধিক খেলোয়াড় ৬০ বা তার বেশি পয়েন্টে সমান সর্বোচ্চ স্কোরে আছেন, তাই বিজয়ী ঠিক করতে আরেকটি রাউন্ড হবে।"
     override val nextRound = "পরের রাউন্ড"
@@ -561,10 +574,10 @@ object BanglaStrings : AppStrings() {
     override val contact = "যোগাযোগ"
     override val builtWith = "প্রযুক্তি"
     override val copyrightLabel = "কপিরাইট"
-    override val aboutGameTitle = "কাটাকাটি খেলা সম্পর্কে"
+    override val aboutGameTitle = "ফুটাফুটি তাশ সম্পর্কে"
     override val aboutGameText =
-        "কাটাকাটি বাংলার একটি ঐতিহ্যবাহী তাসের খেলা। মাঝের খোলা কার্ডের সাথে মান মিলিয়ে কার্ড সংগ্রহ করুন, " +
-            "লাল ছবির কার্ড আর টেক্কা জমিয়ে সবার আগে ৬০ পয়েন্টে পৌঁছান। ইন্টারনেট ছাড়াই একই ফোনে ২–৪ জন মিলে " +
+        "ফুটাফুটি তাশ বাংলার একটি ঐতিহ্যবাহী তাসের খেলা। মাঝের খোলা কার্ডের সাথে একই মান ও রঙ মিলিয়ে কার্ড সংগ্রহ করুন, " +
+            "লাল কার্ড জমিয়ে ভাগের বেশি পয়েন্ট তুলুন আর সবার আগে ৬০ পয়েন্টে পৌঁছান। একই ফোনে, হটস্পটে, ইন্টারনেটে বন্ধুদের সাথে " +
             "অথবা কম্পিউটারের বিপক্ষে খেলা যায়।"
 }
 
@@ -611,8 +624,8 @@ object EnglishStrings : AppStrings() {
     override val nameDuplicate = "This name is already used"
     override val quickRulesTitle = "Rules in short"
     override fun quickRules(cards: Int, target: Int) =
-        "Everyone gets $cards cards and 4 cards lie face-up in the center. Play one card — you collect every center card of the same rank. " +
-            "Then you must turn over the top card of the pile — if it matches a center card you collect that too, otherwise it stays in the center. First to $target points wins."
+        "Everyone gets $cards cards and 4 cards lie face-up in the center. Play one card — you collect center cards of the same rank AND colour (red takes red, black takes black; all four if your card completes them). " +
+            "Then turn over the top card of the pile — if it matches you collect that too, otherwise it stays in the center. Only points above your share count each round; first to $target in total wins."
     override val startGame = "Start game"
     override val unfinishedGameTitle = "Unfinished game"
     override val unfinishedGameMessage = "You have a saved unfinished game. Starting a new game will replace it."
@@ -627,15 +640,17 @@ object EnglishStrings : AppStrings() {
     override val scoreShort = "Score"
     override val collectedShort = "Taken"
     override val thinking = "Thinking…"
-    override fun seatSummary(cards: Int, points: Int) = "Taken $cards · +$points"
-    override fun roundPointsShort(points: Int) = "+$points this round"
+    override fun seatSummary(cards: Int, points: Int, quota: Int) = "Taken $cards · $points/$quota"
+    override fun roundPointsShort(points: Int, quota: Int) = "This round $points/$quota"
     override val drawPile = "Draw pile"
     override val dealing = "Dealing cards…"
     override fun dealingBy(dealer: String) = "$dealer is dealing…"
     override fun cutBanner(dealer: String) = "$dealer cut the deck"
     override fun cutTitle(dealer: String) = "$dealer cut the deck — top card"
     override fun cutExplain(card: String) = "$card is shown to everyone and placed at the very bottom of the draw pile, so it will be the last card turned over this round."
-    override fun lastCardIs(card: String) = "Last card: $card"
+    override fun lastCardIs(card: String) = "Last card: $card (tap to view)"
+    override val cutPreviewTitle = "Last card of the draw pile"
+    override val cutPreviewHint = "This card was shown to everyone at the cut and will be turned over last. Closes in 3 seconds, or tap."
     override fun computerThinking(name: String) = "$name is thinking…"
     override fun turnOf(name: String) = "$name's turn"
     override fun yourTurn(name: String) = "$name, your turn — pick a card to play"
@@ -672,11 +687,12 @@ object EnglishStrings : AppStrings() {
         "The dealer first cuts the deck. The card on top after the cut is shown to everyone and placed at the very bottom of the draw pile — so everyone knows the last card of the pile.",
         "After dealing, 4 cards are placed face-up in the center; the rest form the draw pile.",
         "Players take turns and play exactly one card each turn.",
-        "If the played card matches the rank of one or more center cards (7–7, Q–Q, K–K, A–A), the player collects ALL center cards of that rank together with the played card.",
+        "The played card collects center cards of the same rank AND the same colour — red takes red, black takes black. A red 7 takes a red 7 but not a black 7.",
+        "But if one card brings all four cards of a rank together (three were in the center), it takes all four whatever their colour.",
         "If nothing matches, the played card stays face-up in the center.",
-        "After every play the player must turn over the top card of the draw pile — even after collecting. The drawn card never goes into the hand: if it matches any center card, the player collects all center cards of that rank plus the drawn card; otherwise it stays face-up in the center.",
+        "After every play the player must turn over the top card of the draw pile — even after collecting. The drawn card never goes into the hand: by the same rule it collects matching center cards for the player, or stays face-up in the center.",
         "The round ends when the draw pile is empty and nobody has cards left.",
-        "Points from collected cards are added to each player's previous total.",
+        "At the end of a round only the points above your share are added to your total: above 90 with 2 players, above 60 with 3, above 45 with 4. Below that, nothing is added.",
         "The first player to reach 60 points wins. If several pass 60 in the same round, the highest total wins; if they are tied, another round is played.",
         "The last move can be undone until the next player acts (not in hotspot games).",
     )
@@ -684,11 +700,15 @@ object EnglishStrings : AppStrings() {
     override fun points(points: Int) = if (points == 1) "1 point" else "$points points"
     override fun pointsEach(points: Int) = "$points points each"
     override val blackFacesNote = "Black J, Q, K = 0 points"
-    override val numberCardsNote = "All cards from 2 to 10 = 0 points"
+    override val numberCardsNote = "Black 2 to 10 = 0 points. The whole deck is worth 180 points."
     override val leftoverNote = "Cards left in the center when a round ends score nothing."
 
     override fun roundOverTitle(n: Int) = "Round $n finished"
-    override fun roundOverSubtitle(target: Int) = "Points from collected cards were added to the totals. Target: $target points."
+    override fun roundOverSubtitle(quota: Int, target: Int) = "Only points above $quota were added to the totals this round. $target in total wins."
+    override fun collectedVsQuota(points: Int, quota: Int) = "Collected $points points (share $quota)"
+    override val redNumberPoints = "Red 2–10: points = the number on the card"
+    override val quotaTitle = "Round score"
+    override val quotaNote = "At the end of a round only the points above your share count: above 90 with 2 players, 60 with 3, 45 with 4. E.g. with 2 players 110 gives +20, 80 gives 0."
     override fun leftoverCards(n: Int) = "$n cards were left in the center (no points)"
     override val tieBreakExplain = "Two or more players are tied for the lead with 60 or more, so another round will decide the winner."
     override val nextRound = "Next round"
@@ -840,9 +860,9 @@ object EnglishStrings : AppStrings() {
     override val contact = "Contact"
     override val builtWith = "Built with"
     override val copyrightLabel = "Copyright"
-    override val aboutGameTitle = "About কাটাকাটি"
+    override val aboutGameTitle = "About ফুটাফুটি তাশ"
     override val aboutGameText =
-        "কাটাকাটি (Katakati) is a traditional Bengali card game. Match the rank of the face-up center cards to collect them, " +
-            "gather the red court cards and aces, and be the first to reach 60 points. Play offline with 2–4 people on one phone " +
-            "or against the computer."
+        "ফুটাফুটি তাশ (Futafuti Tash) is a traditional Bengali card game. Match the rank and colour of the face-up center cards to collect them, " +
+            "gather red cards to score above your share, and be the first to reach 60 points. Play on one phone, over a hotspot, " +
+            "with friends over the internet, or against the computer."
 }

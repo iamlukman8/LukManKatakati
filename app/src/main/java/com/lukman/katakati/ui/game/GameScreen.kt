@@ -51,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +72,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lukman.katakati.game.engine.GameEngine
+import com.lukman.katakati.game.engine.Scoring
 import com.lukman.katakati.game.model.Card
 import com.lukman.katakati.game.model.GamePhase
 import com.lukman.katakati.game.model.GameState
@@ -284,6 +286,17 @@ private fun GameTable(
         if (ui.dealing) launchDealFlights(game, viewer, registry, flights, flightKeys, timings)
     }
 
+    // Tapping the draw pile shows its known last card (the cut card) full size for 3 seconds.
+    var cutPreviewId by remember { mutableIntStateOf(0) }
+    var cutPreviewVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(cutPreviewId) {
+        if (cutPreviewId > 0) {
+            cutPreviewVisible = true
+            delay(3_000)
+            cutPreviewVisible = false
+        }
+    }
+
     // Detect "the whole hand just turned face-up" to flip the cards in a wave.
     val previousFaceUp = remember { Previous(view.handFaceUp) }
     val revealingHand = view.handFaceUp && !previousFaceUp.value
@@ -310,7 +323,12 @@ private fun GameTable(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DrawPile(view.drawPileCount, if (ui.showingCut) null else game.cutCardInPile, registry)
+                DrawPile(
+                    count = view.drawPileCount,
+                    cutCard = if (ui.showingCut) null else game.cutCardInPile,
+                    registry = registry,
+                    onCutCardClick = { cutPreviewId++ },
+                )
                 Spacer(Modifier.width(10.dp))
                 TurnBanner(game, ui, Modifier.weight(1f))
             }
@@ -341,6 +359,7 @@ private fun GameTable(
                 active = game.currentPlayer == viewer && game.phase == GamePhase.PLAYING,
                 captured = view.capturedCounts[viewer],
                 roundPoints = view.capturedPoints[viewer],
+                quota = Scoring.roundQuota(game.playerCount),
                 canPlay = view.inputEnabled && ui.selectedCardId != null,
                 showPlayButton = !game.players[viewer].isComputer,
                 onPlay = controller::playSelected,
@@ -358,6 +377,11 @@ private fun GameTable(
         }
 
         FlightLayer(flights, registry)
+
+        val previewCard = game.cutCardInPile
+        if (cutPreviewVisible && previewCard != null) {
+            CutCardPreview(previewCard, onClose = { cutPreviewVisible = false })
+        }
 
         if (ui.awaitingHandoff) {
             val next = game.players[game.currentPlayer]
@@ -583,6 +607,7 @@ private fun OpponentsRow(game: GameState, view: TableView, ui: GameUiState, regi
                 handCount = view.handCounts[idx],
                 captured = view.capturedCounts[idx],
                 roundPoints = view.capturedPoints[idx],
+                quota = Scoring.roundQuota(game.playerCount),
                 modifier = Modifier
                     .weight(1f)
                     .trackPosition(registry, "seat_$idx"),
@@ -613,6 +638,7 @@ private fun OpponentSeat(
     handCount: Int,
     captured: Int,
     roundPoints: Int,
+    quota: Int,
     modifier: Modifier = Modifier,
 ) {
     val s = LocalStrings.current
@@ -646,7 +672,7 @@ private fun OpponentSeat(
         )
         Spacer(Modifier.height(2.dp))
         Text(
-            text = if (thinking) s.thinking else s.seatSummary(captured, roundPoints),
+            text = if (thinking) s.thinking else s.seatSummary(captured, roundPoints, quota),
             color = if (active) TableColors.GoldLight else TableColors.Cream.copy(alpha = 0.75f),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
@@ -672,7 +698,7 @@ private fun MiniHand(count: Int) {
 }
 
 @Composable
-private fun DrawPile(count: Int, cutCard: Card?, registry: PositionRegistry) {
+private fun DrawPile(count: Int, cutCard: Card?, registry: PositionRegistry, onCutCardClick: () -> Unit) {
     val s = LocalStrings.current
     val layers = when {
         count == 0 -> 0
@@ -680,7 +706,12 @@ private fun DrawPile(count: Int, cutCard: Card?, registry: PositionRegistry) {
         count < 14 -> 2
         else -> 3
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(enabled = cutCard != null, onClick = onCutCardClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             Modifier
                 .size(44.dp + (layers * 2).dp, 44.dp * CARD_ASPECT + (layers * 2).dp)
@@ -925,6 +956,7 @@ private fun MyInfoBar(
     active: Boolean,
     captured: Int,
     roundPoints: Int,
+    quota: Int,
     canPlay: Boolean,
     showPlayButton: Boolean,
     onPlay: () -> Unit,
@@ -958,7 +990,7 @@ private fun MyInfoBar(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 StatPill("${s.scoreShort} ${s.num(player.totalScore)}")
                 StatPill("${s.collectedShort} ${s.num(captured)}")
-                StatPill(s.roundPointsShort(roundPoints), color = Color(0x55D4AF37))
+                StatPill(s.roundPointsShort(roundPoints, quota), color = Color(0x55D4AF37))
             }
         }
         if (showPlayButton) {
@@ -1121,6 +1153,27 @@ private fun CutCardReveal(visible: Boolean, card: Card, dealerName: String, modi
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
             )
+        }
+    }
+}
+
+/** The known last card of the draw pile, shown full size; closes after 3 seconds or on tap. */
+@Composable
+private fun CutCardPreview(card: Card, onClose: () -> Unit) {
+    val s = LocalStrings.current
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0xCC000000))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+            Text(s.cutPreviewTitle, color = TableColors.GoldLight, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(14.dp))
+            GameCard(card = card, width = 210.dp, elevation = 16.dp)
+            Spacer(Modifier.height(14.dp))
+            Text(s.cutPreviewHint, color = TableColors.Cream.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         }
     }
 }

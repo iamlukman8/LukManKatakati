@@ -53,7 +53,7 @@ data class MoveAnimation(
     val drawCollected: List<Card> get() = if (isDrawCapture && drawn != null) drawnCaptured + drawn else emptyList()
 
     /** The center right after the played card was resolved (before the draw). */
-    val tableAfterPlay: List<Card> get() = if (isCapture) tableBefore.filterNot { it.rank == played.rank } else tableBefore + played
+    val tableAfterPlay: List<Card> get() = if (isCapture) tableBefore.filterNot { it in captured } else tableBefore + played
 }
 
 /** Short message shown over the table after a capture. */

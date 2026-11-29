@@ -54,16 +54,17 @@ data class MoveResult(
  * - 52-card deck. The dealer cuts the deck; the card on top is shown to everyone and placed at
  *   the very bottom of the draw pile. Then 2 players get 12 cards, 3 get 8, 4 get 6; 4 cards go
  *   face-up in the center; the rest (with the shown card last) form the draw pile.
- * - On a turn a player plays exactly one card. If it matches the rank of one or more center cards,
- *   the player collects ALL center cards of that rank together with the played card. Otherwise the
- *   played card stays face-up in the center.
+ * - On a turn a player plays exactly one card. It collects the center cards of the same rank AND
+ *   the same colour (a red card takes red, a black card takes black) together with itself. If the
+ *   card brings all four cards of its rank together (three of them are in the center), it takes
+ *   all four whatever their colour. Otherwise the played card stays face-up in the center.
  * - Then the player must turn over the top card of the draw pile (while it has cards). The drawn
- *   card never goes into the hand: if it matches the rank of one or more center cards, the player
- *   collects ALL of them together with the drawn card; otherwise it stays face-up in the center.
+ *   card never goes into the hand: it collects by the same rule, or stays face-up in the center.
  * - The round ends when the draw pile is empty and nobody holds cards. Collected cards are scored
- *   with [Scoring]; cards left in the center score nothing.
- * - Round points are added to each total. The first player to reach 60 wins. If two or more
- *   players tie for the highest total at or above 60 in the same round, another round is played.
+ *   with [Scoring]; cards left in the center score nothing. Only the points above the quota
+ *   (90 with 2 players, 60 with 3, 45 with 4) are added to a player's total.
+ * - The first player to reach 60 wins. If two or more players tie for the highest total at or
+ *   above 60 in the same round, another round is played.
  */
 object GameEngine {
     const val CENTER_CARD_COUNT = 4
@@ -164,12 +165,19 @@ object GameEngine {
         else -> null
     }
 
-    /** Center cards with the same rank as [card]. */
-    fun matchingCards(table: List<Card>, card: Card): List<Card> = table.filter { it.rank == card.rank }
+    /**
+     * Center cards that [card] collects: those of the same rank and the same colour; but when the
+     * card completes all four of its rank (three are in the center), it takes all four.
+     */
+    fun matchingCards(table: List<Card>, card: Card): List<Card> {
+        val sameRank = table.filter { it.rank == card.rank }
+        if (sameRank.size >= 3) return sameRank
+        return sameRank.filter { it.suit.isRed == card.suit.isRed }
+    }
 
     /** Cards in a hand that would collect something right now. */
     fun capturingCards(state: GameState, playerIndex: Int): Set<Card> =
-        state.players[playerIndex].hand.filter { card -> state.table.any { it.rank == card.rank } }.toSet()
+        state.players[playerIndex].hand.filter { card -> matchingCards(state.table, card).isNotEmpty() }.toSet()
 
     fun play(state: GameState, playerIndex: Int, card: Card): MoveResult {
         validate(state, playerIndex, card)?.let { throw IllegalMoveException(it) }
@@ -184,7 +192,7 @@ object GameEngine {
         if (matches.isEmpty()) {
             table = state.table + card
         } else {
-            table = state.table.filterNot { it.rank == card.rank }
+            table = state.table.filterNot { it in matches }
             collected = collected + matches + card
         }
 
@@ -197,7 +205,7 @@ object GameEngine {
             if (drawnMatches.isEmpty()) {
                 table = table + drawn
             } else {
-                table = table.filterNot { it.rank == drawn.rank }
+                table = table.filterNot { it in drawnMatches }
                 collected = collected + drawnMatches + drawn
             }
         }
@@ -245,7 +253,8 @@ object GameEngine {
 
     /** Scores the round, adds it to the totals and checks for a winner. */
     fun finishRound(state: GameState): GameState {
-        val roundPoints = state.players.map { Scoring.points(it.captured) }
+        val collectedPoints = state.players.map { Scoring.points(it.captured) }
+        val roundPoints = collectedPoints.map { Scoring.roundScore(it, state.players.size) }
         val totals = state.players.mapIndexed { i, p -> p.totalScore + roundPoints[i] }
         val summary = RoundSummary(
             roundNumber = state.roundNumber,
@@ -253,6 +262,8 @@ object GameEngine {
             totalsAfter = totals,
             capturedCounts = state.players.map { it.captured.size },
             leftoverTableCards = state.table.size,
+            collectedPoints = collectedPoints,
+            quota = Scoring.roundQuota(state.players.size),
         )
         val winner = determineWinner(totals)
         val best = totals.maxOrNull() ?: 0

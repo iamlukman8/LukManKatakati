@@ -48,11 +48,16 @@ enum class GamePhase {
 @Serializable
 data class RoundSummary(
     val roundNumber: Int,
+    /** Points added to each total this round (only what was above the quota). */
     val points: List<Int>,
     val totalsAfter: List<Int>,
     val capturedCounts: List<Int>,
     /** Cards that were still face-up in the center when the round ended (not scored). */
     val leftoverTableCards: Int,
+    /** Points in the cards each player collected this round (before the quota). */
+    val collectedPoints: List<Int> = emptyList(),
+    /** The quota for this round (fair share of the deck). */
+    val quota: Int = 0,
 )
 
 @Serializable

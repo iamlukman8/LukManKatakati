@@ -53,7 +53,9 @@ fun RoundResultScreen(
 ) {
     val s = LocalStrings.current
     val summary = game.rounds.lastOrNull()
-    val roundPoints = game.players.mapIndexed { i, p -> summary?.points?.getOrNull(i) ?: p.capturedPoints }
+    val quota = summary?.quota?.takeIf { it > 0 } ?: Scoring.roundQuota(game.playerCount)
+    val collected = game.players.mapIndexed { i, p -> summary?.collectedPoints?.getOrNull(i) ?: p.capturedPoints }
+    val roundPoints = game.players.mapIndexed { i, _ -> summary?.points?.getOrNull(i) ?: Scoring.roundScore(collected[i], game.playerCount) }
     val best = roundPoints.maxOrNull() ?: 0
 
     FeltBackground {
@@ -68,7 +70,7 @@ fun RoundResultScreen(
             Text(s.roundOverTitle(game.roundNumber), style = MaterialTheme.typography.headlineMedium, color = TableColors.GoldLight)
             Spacer(Modifier.height(4.dp))
             Text(
-                s.roundOverSubtitle(GameEngine.WINNING_SCORE),
+                s.roundOverSubtitle(quota, GameEngine.WINNING_SCORE),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TableColors.Cream.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center,
@@ -80,6 +82,8 @@ fun RoundResultScreen(
                     player = p,
                     index = i,
                     roundPoints = roundPoints[i],
+                    collectedPoints = collected[i],
+                    quota = quota,
                     best = best > 0 && roundPoints[i] == best,
                 )
             }
@@ -121,7 +125,7 @@ fun RoundResultScreen(
 }
 
 @Composable
-private fun PlayerRoundCard(player: PlayerState, index: Int, roundPoints: Int, best: Boolean) {
+private fun PlayerRoundCard(player: PlayerState, index: Int, roundPoints: Int, collectedPoints: Int, quota: Int, best: Boolean) {
     val s = LocalStrings.current
     val pointCards = player.captured.filter { Scoring.isPointCard(it) }.sortedWith(Deck.handComparator)
     Panel(
@@ -136,6 +140,11 @@ private fun PlayerRoundCard(player: PlayerState, index: Int, roundPoints: Int, b
             Column(Modifier.weight(1f)) {
                 Text(player.name, color = TableColors.Cream, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(s.collectedCount(player.captured.size), color = TableColors.Cream.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    s.collectedVsQuota(collectedPoints, quota),
+                    color = if (collectedPoints > quota) TableColors.GoldLight else TableColors.Cream.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("+${s.num(roundPoints)}", color = TableColors.GoldLight, style = MaterialTheme.typography.headlineSmall)
