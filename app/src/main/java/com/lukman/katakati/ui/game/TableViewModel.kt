@@ -7,6 +7,7 @@ import com.lukman.katakati.audio.Sfx
 import com.lukman.katakati.audio.SoundManager
 import com.lukman.katakati.data.SettingsRepository
 import com.lukman.katakati.game.engine.GameEngine
+import com.lukman.katakati.game.engine.Scoring
 import com.lukman.katakati.game.model.Card
 import com.lukman.katakati.game.model.GamePhase
 import com.lukman.katakati.game.model.GameState
@@ -85,6 +86,7 @@ abstract class TableViewModel(
         played: Card,
         captured: List<Card>,
         drawn: Card?,
+        drawnCaptured: List<Card>,
         tableBefore: List<Card>,
         fromViewerHand: Boolean,
     ) = MoveAnimation(
@@ -96,6 +98,7 @@ abstract class TableViewModel(
         tableBefore = tableBefore,
         stage = MoveStage.PLACING,
         fromViewerHand = fromViewerHand,
+        drawnCaptured = drawnCaptured,
     )
 
     /** Whether the card leaves from the face-up hand at the bottom of this screen. */
@@ -123,29 +126,42 @@ abstract class TableViewModel(
      * Runs the stages of a move animation. The new game state and [anim] (stage PLACING) must
      * already be in [_ui]. Ends with no animation running.
      */
-    protected suspend fun runMoveAnimation(anim: MoveAnimation, moverName: String, pointsGained: Int) {
+    protected suspend fun runMoveAnimation(anim: MoveAnimation, moverName: String) {
         val t = timings
+        // 1) The played card goes to the center and may collect matching cards.
         sound.play(Sfx.PLAY)
         delay(t.place.toLong())
         setStage(MoveStage.REVEAL)
-        if (anim.isCapture) {
-            sound.play(Sfx.CAPTURE)
-            sound.vibrate(Haptic.CAPTURE)
-            _ui.update {
-                it.copy(captureEvent = CaptureEvent(++eventCounter, moverName, anim.collected.size, pointsGained))
-            }
-        }
+        if (anim.isCapture) announceCapture(moverName, anim.collected, fromDraw = false)
         delay(t.reveal.toLong())
         if (anim.isCapture) {
             setStage(MoveStage.COLLECTING)
             delay(t.collect.toLong())
         }
+        // 2) The top card of the draw pile is turned over onto the center and may collect too.
         if (anim.drawn != null) {
             setStage(MoveStage.DRAWING)
             sound.play(Sfx.DRAW, 0.8f)
             delay(t.draw.toLong())
+            setStage(MoveStage.DRAW_REVEAL)
+            if (anim.isDrawCapture) {
+                announceCapture(moverName, anim.drawCollected, fromDraw = true)
+                delay(t.reveal.toLong())
+                setStage(MoveStage.DRAW_COLLECTING)
+                delay(t.collect.toLong())
+            } else {
+                delay((t.reveal / 2).toLong())
+            }
         }
         _ui.update { it.copy(animation = null) }
+    }
+
+    private fun announceCapture(moverName: String, cards: List<Card>, fromDraw: Boolean) {
+        sound.play(Sfx.CAPTURE)
+        sound.vibrate(Haptic.CAPTURE)
+        _ui.update {
+            it.copy(captureEvent = CaptureEvent(++eventCounter, moverName, cards.size, Scoring.points(cards), fromDraw))
+        }
     }
 
     private fun setStage(stage: MoveStage) {

@@ -20,8 +20,14 @@ enum class MoveStage {
     /** Matching cards travel to the player who collected them. */
     COLLECTING,
 
-    /** The mandatory card is drawn from the pile. */
+    /** The mandatory card is turned over from the pile and travels to the center. */
     DRAWING,
+
+    /** The drawn card is on the table; if it matches, the matching cards glow. */
+    DRAW_REVEAL,
+
+    /** Cards matched by the drawn card travel to the player. */
+    DRAW_COLLECTING,
 }
 
 data class MoveAnimation(
@@ -34,9 +40,20 @@ data class MoveAnimation(
     val stage: MoveStage,
     /** True when the card left from the face-up hand at the bottom of the screen. */
     val fromViewerHand: Boolean,
+    /** Center cards matched by the drawn card. */
+    val drawnCaptured: List<Card> = emptyList(),
 ) {
     val isCapture: Boolean get() = captured.isNotEmpty()
+    val isDrawCapture: Boolean get() = drawnCaptured.isNotEmpty()
+
+    /** Cards collected by the played card. */
     val collected: List<Card> get() = if (isCapture) captured + played else emptyList()
+
+    /** Cards collected by the drawn card. */
+    val drawCollected: List<Card> get() = if (isDrawCapture && drawn != null) drawnCaptured + drawn else emptyList()
+
+    /** The center right after the played card was resolved (before the draw). */
+    val tableAfterPlay: List<Card> get() = if (isCapture) tableBefore.filterNot { it.rank == played.rank } else tableBefore + played
 }
 
 /** Short message shown over the table after a capture. */
@@ -45,6 +62,8 @@ data class CaptureEvent(
     val playerName: String,
     val cards: Int,
     val points: Int,
+    /** True when the cards were collected by the card turned over from the draw pile. */
+    val fromDraw: Boolean = false,
 )
 
 enum class TableNotice { NOT_YOUR_TURN, PLEASE_WAIT, SELECT_CARD, PLAYER_LEFT, MOVE_REJECTED }
@@ -167,28 +186,23 @@ fun buildTableView(ui: GameUiState): TableView? {
     var table = game.table
     val hiddenTable = mutableSetOf<String>()
     val highlighted = mutableSetOf<String>()
-    var viewerHand = game.players[ui.viewerIndex].hand
+    val viewerHand = game.players[ui.viewerIndex].hand
     val hiddenHand = mutableSetOf<String>()
 
     if (anim != null) {
         val p = anim.playerIndex
-        if (anim.drawn != null) {
-            // The drawn card reaches the hand only when the draw animation lands.
-            handCounts[p] = (handCounts[p] - 1).coerceAtLeast(0)
-            if (anim.stage != MoveStage.DRAWING) pileCount += 1
-            if (p == ui.viewerIndex) {
-                if (anim.stage == MoveStage.DRAWING) {
-                    hiddenHand += anim.drawn.id
-                } else {
-                    viewerHand = viewerHand.filter { it != anim.drawn }
-                }
-            }
+        val stage = anim.stage
+        val beforeDraw = stage == MoveStage.PLACING || stage == MoveStage.REVEAL || stage == MoveStage.COLLECTING
+        // The drawn card is still on the pile until the draw animation starts.
+        if (anim.drawn != null && beforeDraw) pileCount += 1
+        // Collected cards reach the player's pile only when their flight lands.
+        val notYetCollected = when (stage) {
+            MoveStage.PLACING, MoveStage.REVEAL, MoveStage.COLLECTING -> anim.collected + anim.drawCollected
+            MoveStage.DRAWING, MoveStage.DRAW_REVEAL, MoveStage.DRAW_COLLECTING -> anim.drawCollected
         }
-        if (anim.isCapture && anim.stage != MoveStage.DRAWING) {
-            capturedCounts[p] = (capturedCounts[p] - anim.collected.size).coerceAtLeast(0)
-            capturedPoints[p] = (capturedPoints[p] - Scoring.points(anim.collected)).coerceAtLeast(0)
-        }
-        when (anim.stage) {
+        capturedCounts[p] = (capturedCounts[p] - notYetCollected.size).coerceAtLeast(0)
+        capturedPoints[p] = (capturedPoints[p] - Scoring.points(notYetCollected)).coerceAtLeast(0)
+        when (stage) {
             MoveStage.PLACING -> {
                 table = anim.tableBefore + anim.played
                 hiddenTable += anim.played.id
@@ -197,7 +211,16 @@ fun buildTableView(ui: GameUiState): TableView? {
                 table = anim.tableBefore + anim.played
                 anim.collected.forEach { highlighted += it.id }
             }
-            MoveStage.COLLECTING, MoveStage.DRAWING -> Unit
+            MoveStage.COLLECTING -> table = anim.tableAfterPlay
+            MoveStage.DRAWING -> {
+                table = anim.tableAfterPlay + listOfNotNull(anim.drawn)
+                anim.drawn?.let { hiddenTable += it.id }
+            }
+            MoveStage.DRAW_REVEAL -> {
+                table = anim.tableAfterPlay + listOfNotNull(anim.drawn)
+                anim.drawCollected.forEach { highlighted += it.id }
+            }
+            MoveStage.DRAW_COLLECTING -> Unit
         }
     }
 

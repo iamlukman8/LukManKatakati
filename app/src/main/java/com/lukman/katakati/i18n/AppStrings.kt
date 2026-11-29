@@ -93,6 +93,7 @@ abstract class AppStrings {
     abstract fun yourTurn(name: String): String
     abstract val tableEmpty: String
     abstract fun captureMessage(name: String, cards: Int, points: Int): String
+    abstract fun drawCaptureMessage(name: String, cards: Int, points: Int): String
     abstract val notYourTurn: String
     abstract val pleaseWait: String
     abstract val selectCardFirst: String
@@ -327,7 +328,7 @@ object BanglaStrings : AppStrings() {
     override val quickRulesTitle = "সংক্ষেপে নিয়ম"
     override fun quickRules(cards: Int, target: Int) =
         "প্রত্যেকে ${num(cards)}টি কার্ড পাবে, মাঝে ৪টি কার্ড খোলা থাকবে। একটি কার্ড খেলুন — মাঝের একই মানের সব কার্ড আপনার। " +
-            "তারপর ড্র পাইল থেকে একটি কার্ড তোলা বাধ্যতামূলক। প্রথমে ${num(target)} পয়েন্ট পেলে জয়।"
+            "তারপর ড্র পাইলের একটি কার্ড উল্টাতে হবে — মাঝের কার্ডের সাথে মিললে সেটাও আপনার সংগ্রহে, না মিললে মাঝখানে থাকবে। প্রথমে ${num(target)} পয়েন্ট পেলে জয়।"
     override val startGame = "খেলা শুরু করুন"
     override val unfinishedGameTitle = "অসমাপ্ত খেলা আছে"
     override val unfinishedGameMessage = "একটি অসমাপ্ত খেলা সেভ করা আছে। নতুন খেলা শুরু করলে সেটি মুছে যাবে।"
@@ -352,6 +353,8 @@ object BanglaStrings : AppStrings() {
     override val tableEmpty = "মাঝখান খালি"
     override fun captureMessage(name: String, cards: Int, points: Int) =
         "$name ${num(cards)}টি কার্ড নিল" + if (points > 0) " · +${num(points)} পয়েন্ট" else ""
+    override fun drawCaptureMessage(name: String, cards: Int, points: Int) =
+        "উল্টানো কার্ডে মিল! $name আরও ${num(cards)}টি কার্ড নিল" + if (points > 0) " · +${num(points)} পয়েন্ট" else ""
     override val notYourTurn = "এখন আপনার পালা নয়"
     override val pleaseWait = "একটু অপেক্ষা করুন…"
     override val selectCardFirst = "আগে একটি কার্ড বাছুন"
@@ -381,7 +384,7 @@ object BanglaStrings : AppStrings() {
         "পালা অনুযায়ী প্রত্যেকে ঠিক একটি কার্ড খেলে।",
         "খেলা কার্ডের মান মাঝের এক বা একাধিক কার্ডের সাথে মিললে (৭-৭, Q-Q, K-K, A-A) মাঝের ওই মানের সব কার্ড এবং খেলা কার্ডটি খেলোয়াড় নিয়ে নেয়।",
         "না মিললে খেলা কার্ডটি মাঝখানে খোলা অবস্থায় থেকে যায়।",
-        "প্রতিটি চালের পর ড্র পাইল থেকে ঠিক একটি কার্ড তোলা বাধ্যতামূলক — কার্ড নিলেও।",
+        "প্রতিটি চালের পর ড্র পাইলের ওপরের কার্ডটি উল্টানো বাধ্যতামূলক — কার্ড নিলেও। উল্টানো কার্ড হাতে যায় না: মাঝের কোনো কার্ডের সাথে মিললে মাঝের ওই মানের সব কার্ড ও উল্টানো কার্ডটি খেলোয়াড়ের সংগ্রহে যোগ হয়; না মিললে কার্ডটি মাঝখানে খোলা থাকে।",
         "ড্র পাইল শেষ হয়ে গেলে এবং কারো হাতে কার্ড না থাকলে রাউন্ড শেষ।",
         "সংগ্রহ করা কার্ড থেকে পয়েন্ট গুনে আগের মোট স্কোরের সাথে যোগ করা হয়।",
         "যে প্রথমে ৬০ পয়েন্টে পৌঁছায় সে জেতে। একই রাউন্ডে একাধিক জন ৬০ পার করলে যার পয়েন্ট বেশি সে জেতে; সমান হলে আরেকটি রাউন্ড হয়।",
@@ -598,7 +601,7 @@ object EnglishStrings : AppStrings() {
     override val quickRulesTitle = "Rules in short"
     override fun quickRules(cards: Int, target: Int) =
         "Everyone gets $cards cards and 4 cards lie face-up in the center. Play one card — you collect every center card of the same rank. " +
-            "Then you must draw one card from the pile. First to $target points wins."
+            "Then you must turn over the top card of the pile — if it matches a center card you collect that too, otherwise it stays in the center. First to $target points wins."
     override val startGame = "Start game"
     override val unfinishedGameTitle = "Unfinished game"
     override val unfinishedGameMessage = "You have a saved unfinished game. Starting a new game will replace it."
@@ -623,6 +626,8 @@ object EnglishStrings : AppStrings() {
     override val tableEmpty = "The center is empty"
     override fun captureMessage(name: String, cards: Int, points: Int) =
         "$name took $cards cards" + if (points > 0) " · +$points pts" else ""
+    override fun drawCaptureMessage(name: String, cards: Int, points: Int) =
+        "The drawn card matched! $name took $cards more cards" + if (points > 0) " · +$points pts" else ""
     override val notYourTurn = "It's not your turn"
     override val pleaseWait = "Please wait…"
     override val selectCardFirst = "Select a card first"
@@ -652,7 +657,7 @@ object EnglishStrings : AppStrings() {
         "Players take turns and play exactly one card each turn.",
         "If the played card matches the rank of one or more center cards (7–7, Q–Q, K–K, A–A), the player collects ALL center cards of that rank together with the played card.",
         "If nothing matches, the played card stays face-up in the center.",
-        "After every play the player must draw exactly one card from the draw pile — even after collecting.",
+        "After every play the player must turn over the top card of the draw pile — even after collecting. The drawn card never goes into the hand: if it matches any center card, the player collects all center cards of that rank plus the drawn card; otherwise it stays face-up in the center.",
         "The round ends when the draw pile is empty and nobody has cards left.",
         "Points from collected cards are added to each player's previous total.",
         "The first player to reach 60 points wins. If several pass 60 in the same round, the highest total wins; if they are tied, another round is played.",

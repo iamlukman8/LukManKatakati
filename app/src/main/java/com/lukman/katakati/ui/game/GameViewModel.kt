@@ -15,10 +15,12 @@ import com.lukman.katakati.game.model.GameState
 import com.lukman.katakati.net.HostSession
 import com.lukman.katakati.net.NetMessage
 import com.lukman.katakati.net.ServerEvent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 /**
@@ -225,10 +227,16 @@ class GameViewModel(
             _ui.update { it.copy(computerThinking = true) }
             hostSession?.sendToAll(NetMessage.Thinking(before.currentPlayer))
             val think = ComputerPlayer.thinkingTimeMs(before.difficulty, random)
-            delay(if (_ui.value.settings.fastAnimations) think * 6 / 10 else think)
+            val pause = if (_ui.value.settings.fastAnimations) think * 6 / 10 else think
+            val started = System.currentTimeMillis()
+            // Hard looks ahead, so think in the background to keep the animations smooth.
+            val choice = withContext(Dispatchers.Default) {
+                ComputerPlayer.chooseCard(before, before.currentPlayer, before.difficulty, random)
+            }
+            delay((pause - (System.currentTimeMillis() - started)).coerceAtLeast(0L))
             val game = _ui.value.game ?: return@launch
-            if (game.phase != GamePhase.PLAYING || !game.current.isComputer) return@launch
-            val card = ComputerPlayer.chooseCard(game, game.currentPlayer, game.difficulty, random)
+            if (game.phase != GamePhase.PLAYING || !game.current.isComputer || game != before) return@launch
+            val card = choice
             _ui.update { it.copy(computerThinking = false) }
             performMove(game.currentPlayer, card)
         }
@@ -258,6 +266,7 @@ class GameViewModel(
             played = card,
             captured = result.captured,
             drawn = result.drawn,
+            drawnCaptured = result.drawnCaptured,
             tableBefore = game.table,
             fromViewerHand = playedFromViewerHand(playerIndex),
         )
@@ -273,7 +282,7 @@ class GameViewModel(
 
         moveJob?.cancel()
         moveJob = viewModelScope.launch {
-            runMoveAnimation(anim, mover.name, result.pointsGained)
+            runMoveAnimation(anim, mover.name)
             onMoveFinished(result)
         }
     }

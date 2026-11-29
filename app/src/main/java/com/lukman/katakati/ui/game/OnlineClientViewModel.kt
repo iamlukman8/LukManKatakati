@@ -4,7 +4,6 @@ import androidx.lifecycle.viewModelScope
 import com.lukman.katakati.audio.SoundManager
 import com.lukman.katakati.data.GameRepository
 import com.lukman.katakati.data.SettingsRepository
-import com.lukman.katakati.game.engine.Scoring
 import com.lukman.katakati.game.model.Card
 import com.lukman.katakati.game.model.GamePhase
 import com.lukman.katakati.game.model.GameState
@@ -66,6 +65,7 @@ class OnlineClientViewModel(
                     played = message.played,
                     captured = message.captured,
                     drawn = message.drawn,
+                    drawnCaptured = message.drawnCaptured,
                     tableBefore = message.tableBefore,
                     fromViewerHand = playedFromViewerHand(message.seat),
                 )
@@ -78,8 +78,7 @@ class OnlineClientViewModel(
                         computerThinking = false,
                     )
                 }
-                val points = if (anim.isCapture) Scoring.points(anim.collected) else 0
-                runMoveAnimation(anim, moverName, points)
+                runMoveAnimation(anim, moverName)
                 playPhaseSounds(message.state.phase)
                 if (message.state.phase == GamePhase.GAME_OVER) recordIfNeeded(message.state)
             }

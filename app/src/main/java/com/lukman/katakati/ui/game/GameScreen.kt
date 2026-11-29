@@ -395,45 +395,56 @@ private suspend fun launchMoveFlights(
                 )
             }
         }
-        MoveStage.COLLECTING -> {
-            val to = registry["seat_${anim.playerIndex}"] ?: return
-            anim.collected.forEachIndexed { i, card ->
-                val from = registry["tc_${card.id}"] ?: return@forEachIndexed
-                val stagger = i * 40
-                flights += Flight(
-                    key = ++keys.value,
-                    card = card,
-                    from = from,
-                    to = to,
-                    width = registry.centerCardWidth,
-                    delayMs = stagger,
-                    durationMs = (t.collect - stagger).coerceAtLeast(180),
-                    showFace = true,
-                    endScale = 0.4f,
-                    endAlpha = 0.15f,
-                    arc = 0.08f,
-                )
-            }
-        }
+        MoveStage.COLLECTING -> launchCollectFlights(anim.collected, anim.playerIndex, registry, flights, keys, t)
         MoveStage.DRAWING -> {
             val drawn = anim.drawn ?: return
+            // Wait one frame so the (still invisible) slot of the drawn card has been measured.
             withFrameNanos { }
             val from = registry["pile"] ?: return
-            val toViewer = anim.playerIndex == viewer
-            val to = (if (toViewer) registry["hc_${drawn.id}"] ?: registry["hand"] else registry["seat_${anim.playerIndex}"]) ?: return
+            val to = registry["tc_${drawn.id}"] ?: registry["center"] ?: return
             flights += Flight(
                 key = ++keys.value,
                 card = drawn,
                 from = from,
                 to = to,
-                width = 46.dp,
+                width = registry.centerCardWidth,
                 delayMs = 0,
                 durationMs = t.draw,
-                showFace = false,
-                endScale = if (toViewer) 1.3f else 0.55f,
+                showFace = true,
+                flipMidway = true,
             )
         }
-        MoveStage.REVEAL -> Unit
+        MoveStage.DRAW_COLLECTING -> launchCollectFlights(anim.drawCollected, anim.playerIndex, registry, flights, keys, t)
+        MoveStage.REVEAL, MoveStage.DRAW_REVEAL -> Unit
+    }
+}
+
+/** Collected cards fly from their place in the center to the collecting player's seat. */
+private fun launchCollectFlights(
+    cards: List<Card>,
+    seat: Int,
+    registry: PositionRegistry,
+    flights: SnapshotStateList<Flight>,
+    keys: Previous<Long>,
+    t: AnimTimings,
+) {
+    val to = registry["seat_$seat"] ?: return
+    cards.forEachIndexed { i, card ->
+        val from = registry["tc_${card.id}"] ?: return@forEachIndexed
+        val stagger = i * 40
+        flights += Flight(
+            key = ++keys.value,
+            card = card,
+            from = from,
+            to = to,
+            width = registry.centerCardWidth,
+            delayMs = stagger,
+            durationMs = (t.collect - stagger).coerceAtLeast(180),
+            showFace = true,
+            endScale = 0.4f,
+            endAlpha = 0.15f,
+            arc = 0.08f,
+        )
     }
 }
 
@@ -828,7 +839,11 @@ private fun CaptureToast(event: CaptureEvent?, modifier: Modifier) {
         ) {
             val shape = RoundedCornerShape(50)
             Text(
-                text = s.captureMessage(event.playerName, event.cards, event.points),
+                text = if (event.fromDraw) {
+                    s.drawCaptureMessage(event.playerName, event.cards, event.points)
+                } else {
+                    s.captureMessage(event.playerName, event.cards, event.points)
+                },
                 color = Color(0xFF2B1D00),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,

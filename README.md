@@ -45,8 +45,10 @@ If the run shows a red ❌, open it and copy the error lines; they explain what 
 1. Players take turns and play exactly one card.
 2. If the card matches the rank of one or more center cards, the player collects **all** center cards of that rank **plus the played card**.
 3. Otherwise the played card stays face-up in the center.
-4. After every play the player **must** draw one card (as long as the pile has cards), even after collecting.
-5. The round ends when the draw pile is empty and nobody has cards.
+4. After every play the player **must** turn over the top card of the draw pile (as long as it has cards), even after collecting.
+   The drawn card **never goes into the hand**: if it matches the rank of one or more center cards, the player collects
+   all of them **plus the drawn card** (they count for that player's points); otherwise it stays face-up in the center.
+5. So every turn uses one card from the hand and one from the pile; with 2/3/4 players both run out together, which ends the round.
 6. Round points are added to each player's total. First to **60** wins.
 
 **Scoring (nothing else scores):** A♠ = 10 · A♥ = 1 · A♦ = 1 · A♣ = 0 · J♥ J♦ Q♥ Q♦ K♥ K♦ = 10 each · black J/Q/K = 0 · 2–10 = 0.
@@ -68,8 +70,8 @@ When you tap **নতুন খেলা** (or ২/৩/৪ জনের খে�
 1. **Play with Computer:** you + 1, 2 or 3 AI players named **Computer 1, Computer 2, Computer 3**.
    - **Easy:** takes a match when it sees one (not always the best), otherwise drops a worthless card.
    - **Medium:** always takes the most valuable capture and keeps good cards back.
-   - **Hard:** remembers every card seen, estimates the chance an opponent can collect a card it drops, avoids helping opponents "bank" red court cards and aces, throws away dead cards first, and gets more careful when an opponent nears 60.
-   - In 2,000 simulated games Hard beat Medium 66% of the time, and Medium beat Easy 64% of the time.
+   - **Hard:** thinks ahead. It imagines many possible ways the unseen cards could be spread (never looking at the real ones), plays the rest of the round out in each, and picks the card that scores best against its opponents — weighting them more when one is close to 60. It never throws away a point card when it could capture or play a worthless card instead.
+   - In simulated games Hard beat Easy about 65% and Medium about 57% of the time; in 4-player games Hard wins about 31% (a fair share is 25%). The turned-over draw card makes the game partly luck, so even Hard cannot win every game.
    - The AI only receives public information (its own hand, the center, collected cards, scores, card counts). It never sees other hands or the draw pile, and its cards are never shown. Its turns have a short "thinking" pause and the same card animations.
 2. **Play with Friends:** 2–4 people take turns on one phone; a "pass the phone" screen hides each hand.
 3. **Online / Hotspot Multiplayer:** each person plays on their own phone.

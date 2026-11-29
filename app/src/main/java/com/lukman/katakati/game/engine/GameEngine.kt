@@ -24,16 +24,25 @@ data class MoveResult(
     val after: GameState,
     val playerIndex: Int,
     val played: Card,
-    /** Center cards collected by this move (the played card is not included). */
+    /** Center cards collected by the played card (the played card itself is not included). */
     val captured: List<Card>,
-    /** Card drawn from the draw pile after playing, or null if the pile was empty. */
+    /** Card turned over from the draw pile after playing, or null if the pile was empty. */
     val drawn: Card?,
+    /** Center cards collected by the drawn card (the drawn card itself is not included). */
+    val drawnCaptured: List<Card> = emptyList(),
     val roundEnded: Boolean,
 ) {
     val isCapture: Boolean get() = captured.isNotEmpty()
+    val isDrawCapture: Boolean get() = drawnCaptured.isNotEmpty()
 
-    /** All cards that went to the player's collection: matching center cards plus the played card. */
-    val collected: List<Card> get() = if (isCapture) captured + played else emptyList()
+    /** Cards collected by the played card: matching center cards plus the played card. */
+    val playCollected: List<Card> get() = if (isCapture) captured + played else emptyList()
+
+    /** Cards collected by the drawn card: matching center cards plus the drawn card. */
+    val drawCollected: List<Card> get() = if (isDrawCapture && drawn != null) drawnCaptured + drawn else emptyList()
+
+    /** Everything this move added to the player's collection. */
+    val collected: List<Card> get() = playCollected + drawCollected
 
     val pointsGained: Int get() = Scoring.points(collected)
 }
@@ -47,7 +56,9 @@ data class MoveResult(
  * - On a turn a player plays exactly one card. If it matches the rank of one or more center cards,
  *   the player collects ALL center cards of that rank together with the played card. Otherwise the
  *   played card stays face-up in the center.
- * - After every play the player must draw one card while the draw pile has cards.
+ * - Then the player must turn over the top card of the draw pile (while it has cards). The drawn
+ *   card never goes into the hand: if it matches the rank of one or more center cards, the player
+ *   collects ALL of them together with the drawn card; otherwise it stays face-up in the center.
  * - The round ends when the draw pile is empty and nobody holds cards. Collected cards are scored
  *   with [Scoring]; cards left in the center score nothing.
  * - Round points are added to each total. The first player to reach 60 wins. If two or more
@@ -154,36 +165,47 @@ object GameEngine {
         validate(state, playerIndex, card)?.let { throw IllegalMoveException(it) }
 
         val player = state.players[playerIndex]
-        val matches = matchingCards(state.table, card)
         val handAfterPlay = player.hand - card
 
-        val newTable: List<Card>
-        val newCaptured: List<Card>
+        // 1) The played card.
+        val matches = matchingCards(state.table, card)
+        var table: List<Card>
+        var collected = player.captured
         if (matches.isEmpty()) {
-            newTable = state.table + card
-            newCaptured = player.captured
+            table = state.table + card
         } else {
-            newTable = state.table.filterNot { it.rank == card.rank }
-            newCaptured = player.captured + matches + card
+            table = state.table.filterNot { it.rank == card.rank }
+            collected = collected + matches + card
         }
 
-        // Drawing is mandatory after every play, as long as the pile has cards.
+        // 2) The mandatory draw: the top card is turned face-up and checked against the center.
         val drawn = state.drawPile.firstOrNull()
         val newPile = if (drawn != null) state.drawPile.drop(1) else state.drawPile
-        val newHand = if (drawn != null) handAfterPlay + drawn else handAfterPlay
+        var drawnMatches = emptyList<Card>()
+        if (drawn != null) {
+            drawnMatches = matchingCards(table, drawn)
+            if (drawnMatches.isEmpty()) {
+                table = table + drawn
+            } else {
+                table = table.filterNot { it.rank == drawn.rank }
+                collected = collected + drawnMatches + drawn
+            }
+        }
 
         val players = state.players.toMutableList()
-        players[playerIndex] = player.copy(hand = newHand, captured = newCaptured)
+        players[playerIndex] = player.copy(hand = handAfterPlay, captured = collected)
 
         var next = state.copy(
             players = players,
-            table = newTable,
+            table = table,
             drawPile = newPile,
             roundMoveCount = state.roundMoveCount + 1,
             totalMoveCount = state.totalMoveCount + 1,
         )
 
-        val roundOver = next.drawPile.isEmpty() && next.players.all { it.hand.isEmpty() }
+        // With 2/3/4 players the hands and the draw pile run out together; nobody can move once
+        // every hand is empty, so that ends the round.
+        val roundOver = next.players.all { it.hand.isEmpty() }
         next = if (roundOver) {
             finishRound(next)
         } else {
@@ -197,6 +219,7 @@ object GameEngine {
             played = card,
             captured = matches,
             drawn = drawn,
+            drawnCaptured = drawnMatches,
             roundEnded = roundOver,
         )
     }

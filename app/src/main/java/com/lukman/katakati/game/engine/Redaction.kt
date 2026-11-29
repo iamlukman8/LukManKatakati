@@ -27,10 +27,7 @@ object Redaction {
         drawPile = List(state.drawPile.size) { HIDDEN },
     )
 
-    /** The drawn card may only be revealed to the player who drew it. */
-    fun drawnFor(drawn: Card?, mover: Int, seat: Int): Card? = when {
-        drawn == null -> null
-        mover == seat -> drawn
-        else -> HIDDEN
-    }
+    /** The drawn card is turned face-up on the table, so every player may see it. */
+    @Suppress("UNUSED_PARAMETER")
+    fun drawnFor(drawn: Card?, mover: Int, seat: Int): Card? = drawn
 }

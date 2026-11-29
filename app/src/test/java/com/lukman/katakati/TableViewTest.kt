@@ -29,17 +29,18 @@ class TableViewTest {
                 val r = GameEngine.play(game, p, card)
                 for (stage in MoveStage.entries) {
                     if (stage == MoveStage.COLLECTING && !r.isCapture) continue
-                    if (stage == MoveStage.DRAWING && r.drawn == null) continue
-                    val anim = MoveAnimation(++id, p, card, r.captured, r.drawn, game.table, stage, fromViewerHand = p == 0)
+                    if ((stage == MoveStage.DRAWING || stage == MoveStage.DRAW_REVEAL) && r.drawn == null) continue
+                    if (stage == MoveStage.DRAW_COLLECTING && !r.isDrawCapture) continue
+                    val anim = MoveAnimation(++id, p, card, r.captured, r.drawn, game.table, stage, fromViewerHand = p == 0, drawnCaptured = r.drawnCaptured)
                     val view = buildTableView(GameUiState(loading = false, game = r.after, viewerIndex = 0, animation = anim))!!
 
                     assertTrue(view.handCounts.all { it >= 0 })
                     assertTrue(view.capturedCounts.all { it >= 0 })
                     val shown = view.tableCards.size + view.drawPileCount + view.handCounts.sum() + view.capturedCounts.sum()
                     val inFlight = when (stage) {
-                        MoveStage.PLACING, MoveStage.REVEAL -> 0
-                        MoveStage.COLLECTING -> r.collected.size
-                        MoveStage.DRAWING -> 1
+                        MoveStage.COLLECTING -> anim.collected.size
+                        MoveStage.DRAW_COLLECTING -> anim.drawCollected.size
+                        else -> 0
                     }
                     assertEquals("n=$n stage=$stage", 52 - inFlight, shown)
 
@@ -50,13 +51,22 @@ class TableViewTest {
                         }
                         MoveStage.REVEAL -> {
                             assertTrue(card in view.tableCards)
-                            assertEquals(r.collected.map { it.id }.toSet(), view.highlightedTableIds)
+                            assertEquals(anim.collected.map { it.id }.toSet(), view.highlightedTableIds)
                         }
                         MoveStage.COLLECTING -> assertFalse(card in view.tableCards)
-                        MoveStage.DRAWING -> if (p == 0) assertTrue(r.drawn!!.id in view.hiddenHandIds)
+                        MoveStage.DRAWING -> {
+                            assertTrue(r.drawn!! in view.tableCards)
+                            assertTrue(r.drawn!!.id in view.hiddenTableIds)
+                        }
+                        MoveStage.DRAW_REVEAL -> {
+                            assertTrue(r.drawn!! in view.tableCards)
+                            assertEquals(anim.drawCollected.map { it.id }.toSet(), view.highlightedTableIds)
+                        }
+                        MoveStage.DRAW_COLLECTING -> assertFalse(r.drawn!! in view.tableCards)
                     }
-                    // The viewer never sees a card that is not really theirs.
-                    assertTrue(r.after.players[0].hand.containsAll(view.handCards))
+                    // The drawn card never appears in anyone's hand, and the viewer only sees their own cards.
+                    assertFalse(r.drawn != null && r.drawn in view.handCards)
+                    assertEquals(r.after.players[0].hand.sortedBy { it.id }, view.handCards.sortedBy { it.id })
                 }
                 game = r.after
             }

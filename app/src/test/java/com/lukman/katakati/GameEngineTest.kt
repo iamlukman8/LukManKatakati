@@ -97,11 +97,65 @@ class GameEngineTest {
         val result = GameEngine.play(state, 0, c(Rank.SEVEN, Suit.SPADES))
         assertEquals(setOf(c(Rank.SEVEN, Suit.HEARTS), c(Rank.SEVEN, Suit.DIAMONDS)), result.captured.toSet())
         assertEquals(3, result.after.players[0].captured.size)
-        assertEquals(listOf(c(Rank.KING, Suit.HEARTS), c(Rank.FOUR, Suit.CLUBS)), result.after.table)
+        // The drawn 9♥ matches nothing, so it stays face-up in the center (NOT in the hand).
         assertEquals(c(Rank.NINE, Suit.HEARTS), result.drawn)
-        assertEquals(listOf(c(Rank.TWO, Suit.CLUBS), c(Rank.NINE, Suit.HEARTS)), result.after.players[0].hand)
+        assertTrue(result.drawnCaptured.isEmpty())
+        assertEquals(listOf(c(Rank.KING, Suit.HEARTS), c(Rank.FOUR, Suit.CLUBS), c(Rank.NINE, Suit.HEARTS)), result.after.table)
+        assertEquals(listOf(c(Rank.TWO, Suit.CLUBS)), result.after.players[0].hand)
         assertEquals(1, result.after.drawPile.size)
         assertEquals(1, result.after.currentPlayer)
+    }
+
+    @Test
+    fun drawnCardThatMatchesIsCollectedWithAllMatches() {
+        val state = customState(
+            hand0 = listOf(c(Rank.TWO, Suit.CLUBS), c(Rank.SIX, Suit.CLUBS)),
+            hand1 = listOf(c(Rank.THREE, Suit.CLUBS)),
+            table = listOf(c(Rank.KING, Suit.HEARTS), c(Rank.FOUR, Suit.CLUBS), c(Rank.FOUR, Suit.SPADES)),
+            pile = listOf(c(Rank.FOUR, Suit.DIAMONDS), c(Rank.TEN, Suit.HEARTS)),
+        )
+        val result = GameEngine.play(state, 0, c(Rank.TWO, Suit.CLUBS))
+        assertFalse(result.isCapture)
+        assertTrue(result.isDrawCapture)
+        assertEquals(setOf(c(Rank.FOUR, Suit.CLUBS), c(Rank.FOUR, Suit.SPADES)), result.drawnCaptured.toSet())
+        assertEquals(
+            setOf(c(Rank.FOUR, Suit.CLUBS), c(Rank.FOUR, Suit.SPADES), c(Rank.FOUR, Suit.DIAMONDS)),
+            result.after.players[0].captured.toSet(),
+        )
+        assertEquals(listOf(c(Rank.KING, Suit.HEARTS), c(Rank.TWO, Suit.CLUBS)), result.after.table)
+        assertEquals(listOf(c(Rank.SIX, Suit.CLUBS)), result.after.players[0].hand)
+    }
+
+    @Test
+    fun drawnCardCanCollectTheCardJustPlayedAndPointsCount() {
+        val state = customState(
+            hand0 = listOf(c(Rank.KING, Suit.CLUBS), c(Rank.SIX, Suit.CLUBS)),
+            hand1 = listOf(c(Rank.THREE, Suit.CLUBS)),
+            table = listOf(c(Rank.FIVE, Suit.HEARTS)),
+            pile = listOf(c(Rank.KING, Suit.HEARTS)),
+        )
+        val result = GameEngine.play(state, 0, c(Rank.KING, Suit.CLUBS))
+        assertFalse(result.isCapture)
+        assertEquals(listOf(c(Rank.KING, Suit.CLUBS)), result.drawnCaptured)
+        assertEquals(10, result.pointsGained) // K♥ is worth 10
+        assertEquals(10, result.after.players[0].capturedPoints)
+        assertEquals(listOf(c(Rank.FIVE, Suit.HEARTS)), result.after.table)
+    }
+
+    @Test
+    fun bothThePlayAndTheDrawCanCollectInOneTurn() {
+        val state = customState(
+            hand0 = listOf(c(Rank.QUEEN, Suit.SPADES), c(Rank.SIX, Suit.CLUBS)),
+            hand1 = listOf(c(Rank.THREE, Suit.CLUBS)),
+            table = listOf(c(Rank.QUEEN, Suit.DIAMONDS), c(Rank.ACE, Suit.CLUBS)),
+            pile = listOf(c(Rank.ACE, Suit.SPADES)),
+        )
+        val result = GameEngine.play(state, 0, c(Rank.QUEEN, Suit.SPADES))
+        assertEquals(listOf(c(Rank.QUEEN, Suit.DIAMONDS)), result.captured)
+        assertEquals(listOf(c(Rank.ACE, Suit.CLUBS)), result.drawnCaptured)
+        assertEquals(4, result.collected.size)
+        assertEquals(20, result.pointsGained) // Q♦ 10 + A♠ 10
+        assertTrue(result.after.table.isEmpty())
     }
 
     @Test
@@ -114,8 +168,8 @@ class GameEngineTest {
         )
         val result = GameEngine.play(state, 0, c(Rank.QUEEN, Suit.HEARTS))
         assertFalse(result.isCapture)
-        assertEquals(listOf(c(Rank.SEVEN, Suit.HEARTS), c(Rank.QUEEN, Suit.HEARTS)), result.after.table)
-        assertEquals(listOf(c(Rank.NINE, Suit.HEARTS)), result.after.players[0].hand)
+        assertEquals(listOf(c(Rank.SEVEN, Suit.HEARTS), c(Rank.QUEEN, Suit.HEARTS), c(Rank.NINE, Suit.HEARTS)), result.after.table)
+        assertTrue(result.after.players[0].hand.isEmpty())
         assertTrue(result.after.drawPile.isEmpty())
     }
 
@@ -149,20 +203,27 @@ class GameEngineTest {
                     val sizeBefore = state.players[p].hand.size
                     val pileBefore = state.drawPile.size
                     val r = GameEngine.play(state, p, card)
+                    // The hand always shrinks by one: the drawn card goes to the center or the collection.
+                    assertEquals(sizeBefore - 1, r.after.players[p].hand.size)
                     if (pileBefore > 0) {
                         assertEquals(pileBefore - 1, r.after.drawPile.size)
-                        assertEquals(sizeBefore, r.after.players[p].hand.size)
+                        val drawn = r.drawn!!
+                        assertFalse(drawn in r.after.players[p].hand)
+                        assertTrue(drawn in r.after.table || drawn in r.after.players[p].captured)
                     } else {
                         assertNull(r.drawn)
-                        assertEquals(sizeBefore - 1, r.after.players[p].hand.size)
                     }
+                    // A rank is never left on the table together with the card that matched it.
+                    if (r.isCapture) assertFalse(r.after.table.any { it.rank == card.rank && it != r.drawn })
                     assertEquals(52, allCards(r.after).toSet().size)
                     assertEquals(52, allCards(r.after).size)
                     // No two center cards of the same rank can appear because of a play.
                     state = r.after
                     moves++
                 }
-                assertEquals(48, moves)
+                // Every player plays all dealt cards; the 24 draw-pile cards are turned over on the way.
+                assertEquals(GameEngine.cardsPerPlayer(n) * n, moves)
+                assertTrue(state.drawPile.isEmpty())
                 val summary = state.rounds.last()
                 val leftoverPoints = Scoring.points(state.table)
                 assertEquals(72, summary.points.sum() + leftoverPoints)

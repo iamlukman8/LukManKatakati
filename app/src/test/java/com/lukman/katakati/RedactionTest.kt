@@ -45,7 +45,8 @@ class RedactionTest {
             val r = GameEngine.play(state, p, ComputerPlayer.chooseCard(state, p, random = Random(state.totalMoveCount)))
             for (seat in state.players.indices) {
                 val drawn = Redaction.drawnFor(r.drawn, p, seat)
-                if (seat == p) assertEquals(r.drawn, drawn) else if (r.drawn != null) assertEquals(Redaction.HIDDEN, drawn)
+                // The drawn card is turned face-up on the table, so everyone may see it.
+                assertEquals(r.drawn, drawn)
             }
             state = r.after
         }

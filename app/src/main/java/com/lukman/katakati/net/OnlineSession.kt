@@ -137,6 +137,7 @@ class HostSession(hostName: String) : OnlineSession {
                     drawn = Redaction.drawnFor(result.drawn, result.playerIndex, seat),
                     tableBefore = result.before.table,
                     state = Redaction.forSeat(result.after, seat),
+                    drawnCaptured = result.drawnCaptured,
                 ),
             )
         }

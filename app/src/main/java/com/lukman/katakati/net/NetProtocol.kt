@@ -8,7 +8,7 @@ import kotlinx.serialization.json.Json
 
 /** Network constants for hotspot / Wi-Fi play. No internet is used. */
 object NetConfig {
-    const val PROTOCOL_VERSION = 1
+    const val PROTOCOL_VERSION = 2
     const val GAME_PORT = 47820
     const val DISCOVERY_PORT = 47821
     const val DISCOVERY_PREFIX = "LUKMAN_KATAKATI"
@@ -60,6 +60,7 @@ sealed class NetMessage {
         val drawn: Card?,
         val tableBefore: List<Card>,
         val state: GameState,
+        val drawnCaptured: List<Card> = emptyList(),
     ) : NetMessage()
 
     @Serializable @SerialName("thinking")
