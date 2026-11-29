@@ -42,6 +42,8 @@ If the run shows a red ❌, open it and copy the error lines; they explain what 
 | 3 | 8 | 4 | 24 |
 | 4 | 6 | 4 | 24 |
 
+0. Before dealing, the dealer cuts the deck. The card on top after the cut is **shown to everyone and placed at the
+   very bottom of the draw pile** (it is drawn last). The table shows it next to the draw pile all round.
 1. Players take turns and play exactly one card.
 2. If the card matches the rank of one or more center cards, the player collects **all** center cards of that rank **plus the played card**.
 3. Otherwise the played card stays face-up in the center.

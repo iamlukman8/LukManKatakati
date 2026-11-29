@@ -52,6 +52,51 @@ class GameEngineTest {
     }
 
     @Test
+    fun cutCardIsShownAndPutAtTheBottomOfTheDrawPile() {
+        for (n in 2..4) {
+            repeat(20) { seed ->
+                val state = GameEngine.newGame(setups(n), Random(seed * 7 + n))
+                val cut = state.cutCard!!
+                assertEquals(cut, state.drawPile.last())
+                assertTrue(state.players.none { cut in it.hand })
+                assertFalse(cut in state.table)
+                assertEquals(52, allCards(state).toSet().size)
+                assertEquals(GameEngine.drawPileSize(n), state.drawPile.size)
+                assertEquals((state.roundStarter - 1 + n) % n, state.dealer)
+            }
+        }
+    }
+
+    @Test
+    fun cutCardIsTheLastCardTurnedOverInTheRound() {
+        var state = GameEngine.newGame(setups(3), Random(77))
+        val cut = state.cutCard!!
+        var lastDrawn: Card? = null
+        while (state.phase == GamePhase.PLAYING) {
+            assertEquals(cut, state.cutCardInPile)
+            val p = state.currentPlayer
+            val r = GameEngine.play(state, p, ComputerPlayer.chooseCard(state, p, random = Random(state.totalMoveCount)))
+            if (r.drawn != null) lastDrawn = r.drawn
+            state = r.after
+        }
+        assertEquals(cut, lastDrawn)
+        assertEquals(null, state.cutCardInPile)
+    }
+
+    @Test
+    fun everyNewRoundHasANewCutCard() {
+        var state = GameEngine.newGame(setups(2), Random(3))
+        while (state.phase == GamePhase.PLAYING) {
+            state = GameEngine.play(state, state.currentPlayer, state.current.hand.first()).after
+        }
+        if (state.phase == GamePhase.ROUND_OVER) {
+            val next = GameEngine.nextRound(state, Random(4))
+            assertEquals(next.cutCard, next.drawPile.last())
+            assertEquals(0, next.dealer) // round 2 is started by seat 1, so seat 0 deals
+        }
+    }
+
+    @Test
     fun scoringTableIsExact() {
         fun pts(r: Rank, s: Suit) = Scoring.pointsFor(Card(r, s))
         assertEquals(10, pts(Rank.ACE, Suit.SPADES))
@@ -83,6 +128,7 @@ class GameEngineTest {
             table = table,
             drawPile = pile,
             currentPlayer = 0,
+            cutCard = null,
         )
     }
 

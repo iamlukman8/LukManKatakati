@@ -30,6 +30,7 @@ class ComputerPlayerTest {
             table = table,
             drawPile = pile,
             currentPlayer = 1,
+            cutCard = null,
         )
     }
 
@@ -132,6 +133,37 @@ class ComputerPlayerTest {
             pile = emptyList(),
         )
         assertEquals(c(Rank.SEVEN, Suit.CLUBS), ComputerPlayer.chooseCard(s, 1, AiDifficulty.HARD, Random(9)))
+    }
+
+    @Test
+    fun cutCardIsPublicKnowledgeForTheAi() {
+        val cut = c(Rank.KING, Suit.HEARTS)
+        val s = state(
+            hand = listOf(c(Rank.KING, Suit.SPADES), c(Rank.FOUR, Suit.CLUBS)),
+            table = listOf(c(Rank.TWO, Suit.CLUBS)),
+            opponentHand = listOf(c(Rank.THREE, Suit.CLUBS), c(Rank.FIVE, Suit.CLUBS)),
+            pile = listOf(cut),
+        ).copy(cutCard = cut)
+        val view = AiView.of(s, 1)
+        assertEquals(cut, view.cutCard)
+        assertTrue(view.nextDrawIsCutCard)
+        assertTrue(cut !in view.unseen)
+        // Dropping K♠ means the known K♥ will be turned over onto it: 10 points for sure.
+        assertEquals(10.0, ComputerPlayer.expectedFlipPoints(view, listOf(c(Rank.TWO, Suit.CLUBS), c(Rank.KING, Suit.SPADES))), 1e-9)
+        assertEquals(0.0, ComputerPlayer.expectedFlipPoints(view, listOf(c(Rank.TWO, Suit.CLUBS), c(Rank.FOUR, Suit.CLUBS))), 1e-9)
+        // So Hard drops K♠ to collect K♥ with its own draw.
+        assertEquals(c(Rank.KING, Suit.SPADES), ComputerPlayer.chooseCard(s, 1, AiDifficulty.HARD, Random(5)))
+    }
+
+    @Test
+    fun aStaleCutCardIsIgnored() {
+        val s = state(
+            hand = listOf(c(Rank.KING, Suit.SPADES)),
+            table = emptyList(),
+            opponentHand = listOf(c(Rank.THREE, Suit.CLUBS)),
+            pile = listOf(c(Rank.FIVE, Suit.CLUBS)),
+        ).copy(cutCard = c(Rank.KING, Suit.HEARTS))
+        assertEquals(null, AiView.of(s, 1).cutCard)
     }
 
     @Test

@@ -104,6 +104,8 @@ data class GameUiState(
     val animation: MoveAnimation? = null,
     val dealing: Boolean = false,
     val dealId: Long = 0L,
+    /** The dealer is showing the cut card before it goes to the bottom of the draw pile. */
+    val showingCut: Boolean = false,
     /** Pass-and-play: the phone must be handed to the next human before their cards are shown. */
     val awaitingHandoff: Boolean = false,
     val canUndo: Boolean = false,
@@ -132,6 +134,8 @@ data class AnimTimings(
     val dealFlight: Int,
     val flipStagger: Int,
     val computerThink: Int,
+    /** How long the cut card is shown before dealing. */
+    val cutReveal: Int,
 ) {
     fun dealDuration(cardsDealt: Int): Int =
         dealLead + (cardsDealt + GameEngine.CENTER_CARD_COUNT) * dealStagger + dealFlight +
@@ -139,9 +143,9 @@ data class AnimTimings(
 
     companion object {
         fun of(fast: Boolean): AnimTimings = if (fast) {
-            AnimTimings(place = 240, reveal = 330, collect = 340, draw = 240, dealLead = 250, dealStagger = 40, dealFlight = 200, flipStagger = 70, computerThink = 550)
+            AnimTimings(place = 240, reveal = 330, collect = 340, draw = 240, dealLead = 250, dealStagger = 40, dealFlight = 200, flipStagger = 70, computerThink = 550, cutReveal = 1400)
         } else {
-            AnimTimings(place = 380, reveal = 560, collect = 520, draw = 380, dealLead = 450, dealStagger = 55, dealFlight = 300, flipStagger = 120, computerThink = 950)
+            AnimTimings(place = 380, reveal = 560, collect = 520, draw = 380, dealLead = 450, dealStagger = 55, dealFlight = 300, flipStagger = 120, computerThink = 950, cutReveal = 2200)
         }
     }
 }

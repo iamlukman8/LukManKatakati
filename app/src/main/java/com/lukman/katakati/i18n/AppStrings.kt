@@ -88,6 +88,11 @@ abstract class AppStrings {
     abstract fun roundPointsShort(points: Int): String
     abstract val drawPile: String
     abstract val dealing: String
+    abstract fun dealingBy(dealer: String): String
+    abstract fun cutBanner(dealer: String): String
+    abstract fun cutTitle(dealer: String): String
+    abstract fun cutExplain(card: String): String
+    abstract fun lastCardIs(card: String): String
     abstract fun computerThinking(name: String): String
     abstract fun turnOf(name: String): String
     abstract fun yourTurn(name: String): String
@@ -347,6 +352,11 @@ object BanglaStrings : AppStrings() {
     override fun roundPointsShort(points: Int) = "এই রাউন্ডে +${num(points)}"
     override val drawPile = "ড্র পাইল"
     override val dealing = "কার্ড বাটা হচ্ছে…"
+    override fun dealingBy(dealer: String) = "$dealer কার্ড বাটছেন…"
+    override fun cutBanner(dealer: String) = "$dealer তাস কাটলেন"
+    override fun cutTitle(dealer: String) = "$dealer তাস কাটলেন — উপরের কার্ড"
+    override fun cutExplain(card: String) = "$card সবাইকে দেখানো হলো। এটি ড্র পাইলের একদম শেষে রাখা হচ্ছে, তাই রাউন্ডের শেষে এটিই শেষ কার্ড হিসেবে উল্টানো হবে।"
+    override fun lastCardIs(card: String) = "শেষ কার্ড: $card"
     override fun computerThinking(name: String) = "$name ভাবছে…"
     override fun turnOf(name: String) = "$name-এর পালা"
     override fun yourTurn(name: String) = "$name, আপনার পালা — একটি কার্ড বেছে খেলুন"
@@ -380,6 +390,7 @@ object BanglaStrings : AppStrings() {
     override val rulesList = listOf(
         "৫২ কার্ডের সাধারণ তাস দিয়ে ২, ৩ বা ৪ জন খেলতে পারে।",
         "২ জন হলে প্রত্যেকে ১২টি, ৩ জন হলে ৮টি এবং ৪ জন হলে ৬টি কার্ড পায়।",
+        "যিনি কার্ড বাটবেন তিনি প্রথমে তাস কাটবেন। কাটার পর উপরের কার্ডটি সবাইকে দেখিয়ে ড্র পাইলের একদম শেষে রাখা হয় — তাই ড্র পাইলের শেষ কার্ডটি সবার জানা।",
         "কার্ড বাটার পর মাঝখানে ৪টি কার্ড খোলা রাখা হয়; বাকি কার্ড ড্র পাইলে থাকে।",
         "পালা অনুযায়ী প্রত্যেকে ঠিক একটি কার্ড খেলে।",
         "খেলা কার্ডের মান মাঝের এক বা একাধিক কার্ডের সাথে মিললে (৭-৭, Q-Q, K-K, A-A) মাঝের ওই মানের সব কার্ড এবং খেলা কার্ডটি খেলোয়াড় নিয়ে নেয়।",
@@ -620,6 +631,11 @@ object EnglishStrings : AppStrings() {
     override fun roundPointsShort(points: Int) = "+$points this round"
     override val drawPile = "Draw pile"
     override val dealing = "Dealing cards…"
+    override fun dealingBy(dealer: String) = "$dealer is dealing…"
+    override fun cutBanner(dealer: String) = "$dealer cut the deck"
+    override fun cutTitle(dealer: String) = "$dealer cut the deck — top card"
+    override fun cutExplain(card: String) = "$card is shown to everyone and placed at the very bottom of the draw pile, so it will be the last card turned over this round."
+    override fun lastCardIs(card: String) = "Last card: $card"
     override fun computerThinking(name: String) = "$name is thinking…"
     override fun turnOf(name: String) = "$name's turn"
     override fun yourTurn(name: String) = "$name, your turn — pick a card to play"
@@ -653,6 +669,7 @@ object EnglishStrings : AppStrings() {
     override val rulesList = listOf(
         "2, 3 or 4 players use a standard 52-card deck.",
         "With 2 players everyone gets 12 cards, with 3 players 8 cards, with 4 players 6 cards.",
+        "The dealer first cuts the deck. The card on top after the cut is shown to everyone and placed at the very bottom of the draw pile — so everyone knows the last card of the pile.",
         "After dealing, 4 cards are placed face-up in the center; the rest form the draw pile.",
         "Players take turns and play exactly one card each turn.",
         "If the played card matches the rank of one or more center cards (7–7, Q–Q, K–K, A–A), the player collects ALL center cards of that rank together with the played card.",

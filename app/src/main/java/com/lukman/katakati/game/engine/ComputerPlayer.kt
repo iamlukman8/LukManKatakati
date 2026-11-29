@@ -12,7 +12,8 @@ import kotlin.random.Random
 /**
  * Everything a computer player is allowed to know: its own hand plus information that every
  * player at a real table can see (face-up center cards, the cards each player has collected,
- * scores, how many cards each player holds and how many are left in the pile).
+ * scores, how many cards each player holds, how many are left in the pile, and the card shown
+ * when the deck was cut, which waits at the bottom of the pile).
  *
  * Other players' hands and the order of the draw pile are NOT part of this view, so the AI can
  * never use (or reveal) secret information.
@@ -26,12 +27,17 @@ data class AiView(
     val handSizes: List<Int>,
     val drawPileSize: Int,
     val target: Int,
+    /** The publicly shown cut card, if it is still at the bottom of the draw pile. */
+    val cutCard: Card? = null,
 ) {
     /** Cards nobody has seen yet: they are somewhere in the opponents' hands or the draw pile. */
     val unseen: List<Card> by lazy {
-        val seen = (hand + table + collected.flatten()).toSet()
+        val seen = (hand + table + collected.flatten() + listOfNotNull(cutCard)).toSet()
         Deck.standard().filter { it !in seen }
     }
+
+    /** True when the next card to be turned over is the known cut card. */
+    val nextDrawIsCutCard: Boolean get() = cutCard != null && drawPileSize == 1
 
     val opponentHandCards: Int get() = handSizes.indices.filter { it != me }.sumOf { handSizes[it] }
 
@@ -50,6 +56,8 @@ data class AiView(
             handSizes = state.players.map { it.hand.size },
             drawPileSize = state.drawPile.size,
             target = GameEngine.WINNING_SCORE,
+            // Only trust the cut card if it really is the last card of the pile.
+            cutCard = state.cutCard?.takeIf { state.drawPile.lastOrNull() == it },
         )
     }
 }
@@ -176,7 +184,14 @@ object ComputerPlayer {
      * The top card is unknown, so every unseen card is treated as equally likely.
      */
     internal fun expectedFlipPoints(view: AiView, tableAfter: List<Card>): Double {
-        if (view.drawPileSize == 0 || view.unseen.isEmpty()) return 0.0
+        if (view.drawPileSize == 0) return 0.0
+        val cut = view.cutCard
+        if (cut != null && view.nextDrawIsCutCard) {
+            // The last card of the pile is the card everyone saw at the cut.
+            val group = tableAfter.filter { it.rank == cut.rank }
+            return if (group.isEmpty()) 0.0 else (Scoring.points(group) + Scoring.pointsFor(cut)).toDouble()
+        }
+        if (view.unseen.isEmpty()) return 0.0
         var total = 0.0
         for (u in view.unseen) {
             val group = tableAfter.filter { it.rank == u.rank }
@@ -204,7 +219,13 @@ object ComputerPlayer {
         if (copiesUnseen == 0 && partnersInHand == 0) return 500.0 - points + flip * 60.0
 
         // My own draw may collect the dropped card straight away.
-        val selfFlip = if (view.drawPileSize == 0 || view.unseen.isEmpty()) 0.0 else copiesUnseen.toDouble() / view.unseen.size
+        val cut = view.cutCard
+        val selfFlip = when {
+            view.drawPileSize == 0 -> 0.0
+            cut != null && view.nextDrawIsCutCard -> if (cut.rank == card.rank) 1.0 else 0.0
+            view.unseen.isEmpty() -> 0.0
+            else -> copiesUnseen.toDouble() / view.unseen.size
+        }
         val p = probabilityOpponentHolds(view, card.rank) * (1.0 - selfFlip)
         // Chance that one particular unseen card is in an opponent's hand (not in the pile).
         val perCard = if (view.unseen.isEmpty()) 0.0 else view.opponentHandCards.toDouble() / view.unseen.size
@@ -279,7 +300,11 @@ object ComputerPlayer {
             }
             PlayerState(name = "", hand = hand, captured = view.collected[i], totalScore = view.totals[i])
         }
-        val pile = unseen.subList(next.coerceAtMost(unseen.size), unseen.size).take(view.drawPileSize)
+        // The pile's last card is the known cut card; the rest of the pile is unknown.
+        val cut = view.cutCard
+        val unknownInPile = if (cut != null) view.drawPileSize - 1 else view.drawPileSize
+        val pile = unseen.subList(next.coerceAtMost(unseen.size), unseen.size).take(unknownInPile.coerceAtLeast(0)) +
+            listOfNotNull(cut)
         return GameState(
             gameId = 0,
             createdAt = 0,

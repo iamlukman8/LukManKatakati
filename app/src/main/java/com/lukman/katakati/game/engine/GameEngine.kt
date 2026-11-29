@@ -51,8 +51,9 @@ data class MoveResult(
  * Pure, deterministic rules engine for কাটাকাটি. All functions return new immutable states.
  *
  * Rules implemented:
- * - 52-card deck; 2 players get 12 cards, 3 get 8, 4 get 6; then 4 cards face-up in the center;
- *   the rest form the draw pile.
+ * - 52-card deck. The dealer cuts the deck; the card on top is shown to everyone and placed at
+ *   the very bottom of the draw pile. Then 2 players get 12 cards, 3 get 8, 4 get 6; 4 cards go
+ *   face-up in the center; the rest (with the shown card last) form the draw pile.
  * - On a turn a player plays exactly one card. If it matches the rank of one or more center cards,
  *   the player collects ALL center cards of that rank together with the played card. Otherwise the
  *   played card stays face-up in the center.
@@ -108,13 +109,21 @@ object GameEngine {
         newGame(state.players.map { PlayerSetup(it.name, it.isComputer, it.isRemote) }, random, gameId, state.difficulty)
 
     /**
-     * Shuffles a fresh deck and deals a round. Cards are dealt one at a time, starting with [starter]
-     * and going round the table, then 4 cards are turned face-up in the center.
+     * Shuffles a fresh deck and deals a round. The dealer cuts the deck: the card that ends up on
+     * top is shown to everyone and put at the very bottom of the draw pile. Then cards are dealt
+     * one at a time, starting with [starter] and going round the table, and 4 cards are turned
+     * face-up in the center. The rest of the deck, with the shown card last, is the draw pile.
      */
     fun dealRound(state: GameState, roundNumber: Int, starter: Int, random: Random): GameState {
         val n = state.players.size
         val perPlayer = cardsPerPlayer(n)
-        val deck = Deck.standard().shuffled(random)
+        val shuffled = Deck.standard().shuffled(random)
+        // Cutting the deck at a random point and showing the top card.
+        val cutAt = random.nextInt(1, shuffled.size)
+        val cutDeck = shuffled.drop(cutAt) + shuffled.take(cutAt)
+        val cutCard = cutDeck.first()
+        val deck = cutDeck.drop(1)
+
         val hands = List(n) { mutableListOf<Card>() }
         var index = 0
         repeat(perPlayer) {
@@ -125,7 +134,7 @@ object GameEngine {
         }
         val table = deck.subList(index, index + CENTER_CARD_COUNT).toList()
         index += CENTER_CARD_COUNT
-        val pile = deck.subList(index, deck.size).toList()
+        val pile = deck.subList(index, deck.size).toList() + cutCard
         return state.copy(
             players = state.players.mapIndexed { i, p -> p.copy(hand = hands[i].toList(), captured = emptyList()) },
             table = table,
@@ -136,6 +145,7 @@ object GameEngine {
             phase = GamePhase.PLAYING,
             winnerIndex = null,
             roundMoveCount = 0,
+            cutCard = cutCard,
         )
     }
 

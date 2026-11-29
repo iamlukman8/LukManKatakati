@@ -111,8 +111,18 @@ abstract class TableViewModel(
     protected suspend fun runDealAnimation(game: GameState) {
         val t = timings
         val dealt = GameEngine.cardsPerPlayer(game.playerCount) * game.playerCount
-        _ui.update { it.copy(dealing = true, dealId = it.dealId + 1) }
+        val showCut = game.cutCard != null
+        _ui.update { it.copy(dealing = true, showingCut = showCut, dealId = it.dealId + 1) }
         sound.play(Sfx.SHUFFLE)
+        if (showCut) {
+            // The dealer cuts the deck and shows everyone the top card, which then goes to the
+            // bottom of the draw pile.
+            delay(300)
+            sound.play(Sfx.DRAW)
+            delay((t.cutReveal - 300).toLong())
+            _ui.update { it.copy(showingCut = false) }
+            sound.play(Sfx.PLAY, 0.7f)
+        }
         delay(t.dealLead.toLong())
         repeat(dealt + GameEngine.CENTER_CARD_COUNT) { i ->
             if (i % 2 == 0) sound.play(Sfx.DEAL, 0.55f)

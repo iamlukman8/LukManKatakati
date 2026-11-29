@@ -77,6 +77,11 @@ data class GameState(
     val tieBreak: Boolean = false,
     /** Strength of the computer players in this game. */
     val difficulty: AiDifficulty = AiDifficulty.MEDIUM,
+    /**
+     * The card shown to everyone when the dealer cut the deck. It was put at the very bottom of
+     * the draw pile, so it is public knowledge and is the last card to be drawn this round.
+     */
+    val cutCard: Card? = null,
 ) {
     val playerCount: Int get() = players.size
     val humanCount: Int get() = players.count { !it.isComputer }
@@ -84,5 +89,11 @@ data class GameState(
     /** Humans sitting at this phone (pass-and-play needs a hand-off screen when this is more than one). */
     val localHumanCount: Int get() = players.count { !it.isComputer && !it.isRemote }
     val current: PlayerState get() = players[currentPlayer]
+
+    /** The dealer of this round: the seat just before the player who starts. */
+    val dealer: Int get() = if (players.isEmpty()) 0 else (roundStarter - 1 + players.size) % players.size
+
+    /** The cut card while it is still waiting at the bottom of the draw pile. */
+    val cutCardInPile: Card? get() = cutCard?.takeIf { drawPile.isNotEmpty() }
     val winner: PlayerState? get() = winnerIndex?.let { players.getOrNull(it) }
 }

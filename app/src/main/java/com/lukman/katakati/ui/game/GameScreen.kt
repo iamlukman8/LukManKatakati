@@ -310,7 +310,7 @@ private fun GameTable(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                DrawPile(view.drawPileCount, registry)
+                DrawPile(view.drawPileCount, if (ui.showingCut) null else game.cutCardInPile, registry)
                 Spacer(Modifier.width(10.dp))
                 TurnBanner(game, ui, Modifier.weight(1f))
             }
@@ -322,6 +322,15 @@ private fun GameTable(
                     .padding(horizontal = 8.dp),
             ) {
                 CenterArea(view, ui, registry, timings, Modifier.fillMaxSize())
+                val cut = game.cutCard
+                if (cut != null) {
+                    CutCardReveal(
+                        visible = ui.showingCut,
+                        card = cut,
+                        dealerName = game.players[game.dealer].name,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
                 CaptureToast(ui.captureEvent, Modifier.align(Alignment.TopCenter))
                 NoticeToast(ui.notice, ui.noticeId, ui.noticeName, Modifier.align(Alignment.BottomCenter))
             }
@@ -459,6 +468,7 @@ private suspend fun launchDealFlights(
     withFrameNanos { }
     val pile = registry["pile"] ?: return
     val order = GameEngine.dealOrder(game.playerCount, game.roundStarter)
+    val start = if (game.cutCard != null) t.cutReveal else 0
     order.forEachIndexed { k, seat ->
         val to = (if (seat == viewer) registry["hand"] else registry["seat_$seat"]) ?: return@forEachIndexed
         flights += Flight(
@@ -467,7 +477,7 @@ private suspend fun launchDealFlights(
             from = pile,
             to = to,
             width = 40.dp,
-            delayMs = t.dealLead + k * t.dealStagger,
+            delayMs = start + t.dealLead + k * t.dealStagger,
             durationMs = t.dealFlight,
             showFace = false,
             endScale = if (seat == viewer) 1.4f else 0.6f,
@@ -482,7 +492,7 @@ private suspend fun launchDealFlights(
             from = pile,
             to = center,
             width = 40.dp,
-            delayMs = t.dealLead + (order.size + i) * t.dealStagger,
+            delayMs = start + t.dealLead + (order.size + i) * t.dealStagger,
             durationMs = t.dealFlight,
             showFace = false,
             endScale = 1.3f,
@@ -662,7 +672,7 @@ private fun MiniHand(count: Int) {
 }
 
 @Composable
-private fun DrawPile(count: Int, registry: PositionRegistry) {
+private fun DrawPile(count: Int, cutCard: Card?, registry: PositionRegistry) {
     val s = LocalStrings.current
     val layers = when {
         count == 0 -> 0
@@ -683,14 +693,30 @@ private fun DrawPile(count: Int, registry: PositionRegistry) {
                         .border(1.5.dp, TableColors.Cream.copy(alpha = 0.35f), RoundedCornerShape(8)),
                 )
             }
-            for (i in 0 until layers) {
+            if (cutCard != null) {
+                // The known cut card lies face-up at the bottom of the pile, peeking out.
+                GameCard(
+                    card = cutCard,
+                    width = 40.dp,
+                    modifier = Modifier
+                        .offset(x = 14.dp, y = 6.dp)
+                        .graphicsLayer { rotationZ = 14f },
+                    elevation = 1.dp,
+                )
+            }
+            // When only the cut card is left, no face-down cards are drawn on top of it.
+            val backs = if (count == 1 && cutCard != null) 0 else layers
+            for (i in 0 until backs) {
                 GameCard(card = null, width = 44.dp, modifier = Modifier.offset(x = (i * 2).dp, y = ((layers - 1 - i) * 2).dp), elevation = 2.dp)
             }
         }
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(if (cutCard != null) 16.dp else 6.dp))
         Column {
             Text(s.drawPile, color = TableColors.Cream.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
             Text(s.num(count), color = TableColors.GoldLight, style = MaterialTheme.typography.titleLarge)
+            if (cutCard != null) {
+                Text(s.lastCardIs(cutCard.displayName), color = TableColors.Cream.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
@@ -700,7 +726,8 @@ private fun TurnBanner(game: GameState, ui: GameUiState, modifier: Modifier = Mo
     val s = LocalStrings.current
     val current = game.players[game.currentPlayer]
     val text = when {
-        ui.dealing -> s.dealing
+        ui.showingCut -> s.cutBanner(game.players[game.dealer].name)
+        ui.dealing -> s.dealingBy(game.players[game.dealer].name)
         ui.awaitingServer -> s.sendingMove
         ui.computerThinking -> s.computerThinking(current.name)
         ui.animation != null -> s.turnOf(game.players[ui.animation.playerIndex].name)
@@ -1061,6 +1088,39 @@ private fun HandoffOverlay(
                 Spacer(Modifier.height(12.dp))
                 TableButton(s.undoLastMove, onUndo, icon = Icons.AutoMirrored.Filled.Undo, modifier = Modifier.fillMaxWidth())
             }
+        }
+    }
+}
+
+/** The dealer shows the card on top of the cut deck; it then goes to the bottom of the draw pile. */
+@Composable
+private fun CutCardReveal(visible: Boolean, card: Card, dealerName: String, modifier: Modifier) {
+    val s = LocalStrings.current
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn() + scaleIn(initialScale = 0.8f),
+        exit = fadeOut(),
+        modifier = modifier,
+    ) {
+        val shape = RoundedCornerShape(16.dp)
+        Column(
+            Modifier
+                .clip(shape)
+                .background(Color(0xE6062614))
+                .border(1.5.dp, TableColors.Gold, shape)
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(s.cutTitle(dealerName), color = TableColors.GoldLight, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            GameCard(card = card, width = 74.dp, startFaceDown = true, flipDelayMs = 250, elevation = 8.dp)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                s.cutExplain(card.displayName),
+                color = TableColors.Cream,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
