@@ -1,0 +1,43 @@
+# Use this on GitHub if you only have a phone.
+# 1) Create the file .github/workflows/build-from-zip.yml in your GitHub repo and paste this text.
+# 2) Upload LukManKatakati.zip to the same repo (Add file → Upload files).
+# 3) Open the Actions tab, wait for the green tick, then download "LukMan-Katakati-APK".
+name: Build APK from zip
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          ZIP=$(ls *.zip | head -n 1)
+          unzip -q "$ZIP" -d src
+          PROJECT_DIR=$(dirname "$(find src -name settings.gradle.kts | head -n 1)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: |
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LukMan-Katakati-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk

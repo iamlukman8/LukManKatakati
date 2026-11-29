@@ -1,0 +1,247 @@
+package com.lukman.katakati.game.engine
+
+import com.lukman.katakati.game.model.AiDifficulty
+import com.lukman.katakati.game.model.Card
+import com.lukman.katakati.game.model.Deck
+import com.lukman.katakati.game.model.GamePhase
+import com.lukman.katakati.game.model.GameState
+import com.lukman.katakati.game.model.PlayerSetup
+import com.lukman.katakati.game.model.PlayerState
+import com.lukman.katakati.game.model.RoundSummary
+import kotlin.random.Random
+
+enum class MoveError {
+    GAME_NOT_ACTIVE,
+    NOT_YOUR_TURN,
+    CARD_NOT_IN_HAND,
+}
+
+class IllegalMoveException(val error: MoveError) : IllegalStateException("Illegal move: $error")
+
+/** Everything that happened in one move, used by the UI to animate it. */
+data class MoveResult(
+    val before: GameState,
+    val after: GameState,
+    val playerIndex: Int,
+    val played: Card,
+    /** Center cards collected by this move (the played card is not included). */
+    val captured: List<Card>,
+    /** Card drawn from the draw pile after playing, or null if the pile was empty. */
+    val drawn: Card?,
+    val roundEnded: Boolean,
+) {
+    val isCapture: Boolean get() = captured.isNotEmpty()
+
+    /** All cards that went to the player's collection: matching center cards plus the played card. */
+    val collected: List<Card> get() = if (isCapture) captured + played else emptyList()
+
+    val pointsGained: Int get() = Scoring.points(collected)
+}
+
+/**
+ * Pure, deterministic rules engine for কাটাকাটি. All functions return new immutable states.
+ *
+ * Rules implemented:
+ * - 52-card deck; 2 players get 12 cards, 3 get 8, 4 get 6; then 4 cards face-up in the center;
+ *   the rest form the draw pile.
+ * - On a turn a player plays exactly one card. If it matches the rank of one or more center cards,
+ *   the player collects ALL center cards of that rank together with the played card. Otherwise the
+ *   played card stays face-up in the center.
+ * - After every play the player must draw one card while the draw pile has cards.
+ * - The round ends when the draw pile is empty and nobody holds cards. Collected cards are scored
+ *   with [Scoring]; cards left in the center score nothing.
+ * - Round points are added to each total. The first player to reach 60 wins. If two or more
+ *   players tie for the highest total at or above 60 in the same round, another round is played.
+ */
+object GameEngine {
+    const val CENTER_CARD_COUNT = 4
+    const val WINNING_SCORE = 60
+    val SUPPORTED_PLAYER_COUNTS = 2..4
+
+    fun cardsPerPlayer(playerCount: Int): Int = when (playerCount) {
+        2 -> 12
+        3 -> 8
+        4 -> 6
+        else -> throw IllegalArgumentException("Unsupported player count: $playerCount")
+    }
+
+    fun drawPileSize(playerCount: Int): Int =
+        Deck.SIZE - cardsPerPlayer(playerCount) * playerCount - CENTER_CARD_COUNT
+
+    fun newGame(
+        setups: List<PlayerSetup>,
+        random: Random = Random.Default,
+        gameId: Long = System.currentTimeMillis(),
+        difficulty: AiDifficulty = AiDifficulty.MEDIUM,
+    ): GameState {
+        require(setups.size in SUPPORTED_PLAYER_COUNTS) { "Unsupported player count: ${setups.size}" }
+        require(setups.any { !it.isComputer }) { "At least one human player is required" }
+        val players = setups.map { PlayerState(name = it.name.trim(), isComputer = it.isComputer, isRemote = it.isRemote) }
+        val empty = GameState(
+            gameId = gameId,
+            createdAt = gameId,
+            players = players,
+            table = emptyList(),
+            drawPile = emptyList(),
+            currentPlayer = 0,
+            roundNumber = 0,
+            roundStarter = 0,
+            phase = GamePhase.PLAYING,
+            difficulty = difficulty,
+        )
+        return dealRound(empty, roundNumber = 1, starter = 0, random = random)
+    }
+
+    /** Same players, scores reset, fresh deal. Used for "restart" and "rematch". */
+    fun rematch(state: GameState, random: Random = Random.Default, gameId: Long = System.currentTimeMillis()): GameState =
+        newGame(state.players.map { PlayerSetup(it.name, it.isComputer, it.isRemote) }, random, gameId, state.difficulty)
+
+    /**
+     * Shuffles a fresh deck and deals a round. Cards are dealt one at a time, starting with [starter]
+     * and going round the table, then 4 cards are turned face-up in the center.
+     */
+    fun dealRound(state: GameState, roundNumber: Int, starter: Int, random: Random): GameState {
+        val n = state.players.size
+        val perPlayer = cardsPerPlayer(n)
+        val deck = Deck.standard().shuffled(random)
+        val hands = List(n) { mutableListOf<Card>() }
+        var index = 0
+        repeat(perPlayer) {
+            for (offset in 0 until n) {
+                hands[(starter + offset) % n].add(deck[index])
+                index++
+            }
+        }
+        val table = deck.subList(index, index + CENTER_CARD_COUNT).toList()
+        index += CENTER_CARD_COUNT
+        val pile = deck.subList(index, deck.size).toList()
+        return state.copy(
+            players = state.players.mapIndexed { i, p -> p.copy(hand = hands[i].toList(), captured = emptyList()) },
+            table = table,
+            drawPile = pile,
+            currentPlayer = starter,
+            roundNumber = roundNumber,
+            roundStarter = starter,
+            phase = GamePhase.PLAYING,
+            winnerIndex = null,
+            roundMoveCount = 0,
+        )
+    }
+
+    /** Deals the next round. The starting seat moves one place each round. */
+    fun nextRound(state: GameState, random: Random = Random.Default): GameState {
+        check(state.phase == GamePhase.ROUND_OVER) { "Round is not over" }
+        val starter = (state.roundStarter + 1) % state.players.size
+        // tieBreak stays set for the whole round so the table can show a tie-break banner.
+        return dealRound(state, state.roundNumber + 1, starter, random)
+    }
+
+    fun validate(state: GameState, playerIndex: Int, card: Card): MoveError? = when {
+        state.phase != GamePhase.PLAYING -> MoveError.GAME_NOT_ACTIVE
+        playerIndex != state.currentPlayer -> MoveError.NOT_YOUR_TURN
+        card !in state.players[playerIndex].hand -> MoveError.CARD_NOT_IN_HAND
+        else -> null
+    }
+
+    /** Center cards with the same rank as [card]. */
+    fun matchingCards(table: List<Card>, card: Card): List<Card> = table.filter { it.rank == card.rank }
+
+    /** Cards in a hand that would collect something right now. */
+    fun capturingCards(state: GameState, playerIndex: Int): Set<Card> =
+        state.players[playerIndex].hand.filter { card -> state.table.any { it.rank == card.rank } }.toSet()
+
+    fun play(state: GameState, playerIndex: Int, card: Card): MoveResult {
+        validate(state, playerIndex, card)?.let { throw IllegalMoveException(it) }
+
+        val player = state.players[playerIndex]
+        val matches = matchingCards(state.table, card)
+        val handAfterPlay = player.hand - card
+
+        val newTable: List<Card>
+        val newCaptured: List<Card>
+        if (matches.isEmpty()) {
+            newTable = state.table + card
+            newCaptured = player.captured
+        } else {
+            newTable = state.table.filterNot { it.rank == card.rank }
+            newCaptured = player.captured + matches + card
+        }
+
+        // Drawing is mandatory after every play, as long as the pile has cards.
+        val drawn = state.drawPile.firstOrNull()
+        val newPile = if (drawn != null) state.drawPile.drop(1) else state.drawPile
+        val newHand = if (drawn != null) handAfterPlay + drawn else handAfterPlay
+
+        val players = state.players.toMutableList()
+        players[playerIndex] = player.copy(hand = newHand, captured = newCaptured)
+
+        var next = state.copy(
+            players = players,
+            table = newTable,
+            drawPile = newPile,
+            roundMoveCount = state.roundMoveCount + 1,
+            totalMoveCount = state.totalMoveCount + 1,
+        )
+
+        val roundOver = next.drawPile.isEmpty() && next.players.all { it.hand.isEmpty() }
+        next = if (roundOver) {
+            finishRound(next)
+        } else {
+            next.copy(currentPlayer = nextPlayerWithCards(next, playerIndex))
+        }
+
+        return MoveResult(
+            before = state,
+            after = next,
+            playerIndex = playerIndex,
+            played = card,
+            captured = matches,
+            drawn = drawn,
+            roundEnded = roundOver,
+        )
+    }
+
+    private fun nextPlayerWithCards(state: GameState, from: Int): Int {
+        val n = state.players.size
+        for (step in 1..n) {
+            val idx = (from + step) % n
+            if (state.players[idx].hand.isNotEmpty()) return idx
+        }
+        return from
+    }
+
+    /** Scores the round, adds it to the totals and checks for a winner. */
+    fun finishRound(state: GameState): GameState {
+        val roundPoints = state.players.map { Scoring.points(it.captured) }
+        val totals = state.players.mapIndexed { i, p -> p.totalScore + roundPoints[i] }
+        val summary = RoundSummary(
+            roundNumber = state.roundNumber,
+            points = roundPoints,
+            totalsAfter = totals,
+            capturedCounts = state.players.map { it.captured.size },
+            leftoverTableCards = state.table.size,
+        )
+        val winner = determineWinner(totals)
+        val best = totals.maxOrNull() ?: 0
+        return state.copy(
+            players = state.players.mapIndexed { i, p -> p.copy(totalScore = totals[i]) },
+            rounds = state.rounds + summary,
+            phase = if (winner != null) GamePhase.GAME_OVER else GamePhase.ROUND_OVER,
+            winnerIndex = winner,
+            tieBreak = winner == null && best >= WINNING_SCORE,
+        )
+    }
+
+    /** The single player with the highest total at or above [WINNING_SCORE], or null. */
+    fun determineWinner(totals: List<Int>): Int? {
+        val best = totals.maxOrNull() ?: return null
+        if (best < WINNING_SCORE) return null
+        return totals.indices.filter { totals[it] == best }.singleOrNull()
+    }
+
+    /** Order in which cards are dealt, matching [dealRound]: list of seat indices. */
+    fun dealOrder(playerCount: Int, starter: Int): List<Int> {
+        val perPlayer = cardsPerPlayer(playerCount)
+        return List(perPlayer * playerCount) { k -> (starter + k % playerCount) % playerCount }
+    }
+}
