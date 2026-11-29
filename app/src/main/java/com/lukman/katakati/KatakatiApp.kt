@@ -7,6 +7,7 @@ import com.lukman.katakati.data.GameRepository
 import com.lukman.katakati.data.SettingsRepository
 import com.lukman.katakati.data.db.AppDatabase
 import com.lukman.katakati.net.OnlineSession
+import com.lukman.katakati.online.OnlineRepository
 
 /** Simple manual dependency container shared by the whole app. */
 class AppContainer(context: Context) {
@@ -16,17 +17,22 @@ class AppContainer(context: Context) {
     val gameRepository: GameRepository = GameRepository(database)
     val sound: SoundManager = SoundManager(context, settings)
 
-    /** The hotspot / Wi-Fi game currently hosted or joined (null when none). */
+    /** Online account, friends and invites (internet play). */
+    val online: OnlineRepository = OnlineRepository(context)
+
+    /** The hotspot / Wi-Fi or internet game currently hosted or joined (null when none). */
     var onlineSession: OnlineSession? = null
 
     fun startOnlineSession(session: OnlineSession) {
         onlineSession?.close()
         onlineSession = session
+        online.setPlaying(session.onlineUid != null)
     }
 
     fun endOnlineSession() {
         onlineSession?.close()
         onlineSession = null
+        online.setPlaying(false)
     }
 }
 

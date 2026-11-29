@@ -114,7 +114,7 @@ class HostLobbyViewModel(private val container: AppContainer, defaultName: Strin
                 }
             }
             eventsJob = launch {
-                for (event in newSession.server.events) handle(newSession, event)
+                for (event in newSession.events) handle(newSession, event)
             }
         }
     }
@@ -127,7 +127,7 @@ class HostLobbyViewModel(private val container: AppContainer, defaultName: Strin
                 is NetMessage.Hello -> session.admit(event.clientId, message)
                 is NetMessage.Bye -> {
                     session.removeFromLobby(event.clientId)
-                    session.server.disconnect(event.clientId)
+                    session.disconnect(event.clientId)
                 }
                 else -> Unit
             }

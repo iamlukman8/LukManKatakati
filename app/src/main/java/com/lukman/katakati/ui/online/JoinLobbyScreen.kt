@@ -37,6 +37,7 @@ import com.lukman.katakati.AppContainer
 import com.lukman.katakati.i18n.LocalStrings
 import com.lukman.katakati.net.ClientSession
 import com.lukman.katakati.net.DiscoveredGame
+import com.lukman.katakati.net.LanClient
 import com.lukman.katakati.net.LanDiscovery
 import com.lukman.katakati.net.NetConfig
 import com.lukman.katakati.net.NetMessage
@@ -113,12 +114,12 @@ class JoinLobbyViewModel(private val container: AppContainer, defaultName: Strin
         val state = _ui.value
         if (state.connecting || state.connectedHost != null) return
 
-        val newSession = ClientSession(name)
+        val newSession = ClientSession(name, { scope -> LanClient(scope, address, port) })
         container.startOnlineSession(newSession)
         session = newSession
         _ui.update { it.copy(connecting = true, error = null) }
         listenJob = viewModelScope.launch {
-            if (!newSession.connect(address, port)) {
+            if (!newSession.connect()) {
                 fail(JoinError.CONNECT_FAILED)
                 return@launch
             }

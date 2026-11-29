@@ -34,6 +34,8 @@ class GameViewModel(
     sound: SoundManager,
     private val hostSession: HostSession?,
     private val closeSession: () -> Unit,
+    /** Called once when a game ends: (final state, this phone's seat). */
+    private val onGameFinished: (GameState, Int) -> Unit = { _, _ -> },
 ) : TableViewModel(sound, settingsRepository, if (hostSession != null) TableRole.HOST else TableRole.LOCAL) {
 
     /** State before the last human move; undo is allowed until the next player acts. */
@@ -66,7 +68,7 @@ class GameViewModel(
             } else {
                 enterGame(start)
                 viewModelScope.launch {
-                    for (event in hostSession.server.events) handleHostEvent(event)
+                    for (event in hostSession.events) handleHostEvent(event)
                 }
             }
         }
@@ -301,6 +303,7 @@ class GameViewModel(
         if (game.phase != GamePhase.GAME_OVER || recordedGameId == game.gameId) return
         recordedGameId = game.gameId
         viewModelScope.launch { repository.recordFinishedGame(game, clearSaved = isLocal) }
+        if (!isLocal) onGameFinished(game, 0)
     }
 
     // ------------------------------------------------------------------------------------

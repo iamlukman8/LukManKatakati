@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +26,7 @@ import com.lukman.katakati.ui.components.TableButton
 import com.lukman.katakati.ui.theme.TableColors
 
 @Composable
-fun OnlineHomeScreen(onBack: () -> Unit, onHost: () -> Unit, onJoin: () -> Unit) {
+fun OnlineHomeScreen(onBack: () -> Unit, onInternet: () -> Unit, onHost: () -> Unit, onJoin: () -> Unit) {
     val s = LocalStrings.current
     ScreenFrame(title = s.modeOnline, onBack = onBack) {
         Column(
@@ -33,6 +34,17 @@ fun OnlineHomeScreen(onBack: () -> Unit, onHost: () -> Unit, onJoin: () -> Unit)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
+            TableButton(
+                text = s.internetPlayTitle,
+                onClick = onInternet,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Filled.Public,
+                primary = true,
+                subtitle = s.internetPlayDesc,
+            )
+            Spacer(Modifier.height(22.dp))
+            Text(s.hotspotSectionTitle, color = TableColors.GoldLight, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
             Panel(Modifier.fillMaxWidth()) {
                 Text(s.onlineHowTitle, color = TableColors.GoldLight, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
@@ -51,7 +63,6 @@ fun OnlineHomeScreen(onBack: () -> Unit, onHost: () -> Unit, onJoin: () -> Unit)
                 onClick = onHost,
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Filled.WifiTethering,
-                primary = true,
                 subtitle = s.hostGameDesc,
             )
             Spacer(Modifier.height(12.dp))

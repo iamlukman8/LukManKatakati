@@ -43,7 +43,7 @@ import com.lukman.katakati.ui.theme.TableColors
 
 object AppInfo {
     const val NAME = "ফুটাফুটি তাশ"
-    const val VERSION = "2.0.0"
+    const val VERSION = "2.1.0"
     const val DEVELOPER = "LukMan LuMan"
     const val CONTACT = "01771848594"
     const val COPYRIGHT = "Copyright © 2026 LukMan. All Rights Reserved."
@@ -81,7 +81,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         }
                     },
                 )
-                InfoRow(Icons.Filled.Code, s.builtWith, "Kotlin · Jetpack Compose · Room")
+                InfoRow(Icons.Filled.Code, s.builtWith, "Kotlin · Jetpack Compose · Room · Firebase")
                 InfoRow(Icons.Filled.Copyright, s.copyrightLabel, AppInfo.COPYRIGHT)
             }
             Spacer(Modifier.height(14.dp))

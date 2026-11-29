@@ -4,7 +4,7 @@
     <!-- Used for haptic feedback on captures, invalid moves and wins (can be turned off in Settings). -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- Hotspot / Wi-Fi multiplayer between phones on the same local network (no internet data is used). -->
+    <!-- Multiplayer: over the internet with friends (Firebase), or between phones on the same hotspot / Wi-Fi. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />

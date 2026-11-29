@@ -5,10 +5,12 @@ import com.lukman.katakati.game.engine.MoveResult
 import com.lukman.katakati.game.engine.Redaction
 import com.lukman.katakati.game.model.GameState
 import com.lukman.katakati.game.model.PlayerSetup
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,8 +18,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
-/** A hotspot / Wi-Fi game this phone is hosting or has joined. Lives in the AppContainer. */
+/** A hotspot / Wi-Fi or internet game this phone is hosting or has joined. Lives in the AppContainer. */
 sealed interface OnlineSession {
+    /** The signed-in online account (internet games only). */
+    val onlineUid: String?
     fun close()
 }
 
@@ -27,9 +31,20 @@ data class LobbyPlayer(val clientId: Int, val name: String)
  * The host phone. It owns the real game: it deals, checks every move with the GameEngine and
  * sends each phone only what that player may see.
  */
-class HostSession(hostName: String) : OnlineSession {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    val server = LanServer(scope)
+/** A failure inside one connection task must never crash the app; the game notices the lost connection. */
+private val ignoreErrors = CoroutineExceptionHandler { _, e -> e.printStackTrace() }
+
+class HostSession(
+    hostName: String,
+    /** Builds the connection (local network or internet) on the session's own background scope. */
+    transportFactory: (CoroutineScope) -> HostTransport = { LanServer(it) },
+    override val onlineUid: String? = null,
+) : OnlineSession {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + ignoreErrors)
+    private val transport: HostTransport = transportFactory(scope)
+
+    /** Events from the other phones, in order. */
+    val events: ReceiveChannel<ServerEvent> get() = transport.events
 
     private val _lobby = MutableStateFlow(listOf(LobbyPlayer(HOST_ID, hostName.trim())))
     val lobby: StateFlow<List<LobbyPlayer>> = _lobby.asStateFlow()
@@ -44,7 +59,7 @@ class HostSession(hostName: String) : OnlineSession {
     private var closed = false
 
     suspend fun open(): Boolean {
-        val ok = server.start()
+        val ok = transport.open()
         updateAdvertisement()
         return ok
     }
@@ -65,12 +80,12 @@ class HostSession(hostName: String) : OnlineSession {
             else -> null
         }
         if (reason != null) {
-            server.disconnect(clientId, NetMessage.Rejected(reason))
+            transport.disconnect(clientId, NetMessage.Rejected(reason))
             return false
         }
         val name = uniqueName(hello.name.trim().ifEmpty { "Player" }.take(16))
         _lobby.value = _lobby.value + LobbyPlayer(clientId, name)
-        server.send(clientId, NetMessage.Welcome(hostName))
+        transport.send(clientId, NetMessage.Welcome(hostName))
         broadcastLobby()
         updateAdvertisement()
         return true
@@ -93,11 +108,11 @@ class HostSession(hostName: String) : OnlineSession {
 
     private fun broadcastLobby() {
         val names = _lobby.value.map { it.name }
-        _lobby.value.filter { it.clientId != HOST_ID }.forEach { server.send(it.clientId, NetMessage.Lobby(names)) }
+        _lobby.value.filter { it.clientId != HOST_ID }.forEach { transport.send(it.clientId, NetMessage.Lobby(names)) }
     }
 
     private fun updateAdvertisement() {
-        server.advertisement = if (started || closed) null else LanServer.advertisementText(hostName, _lobby.value.size)
+        transport.advertise(hostName, _lobby.value.size, open = !started && !closed)
     }
 
     /** Seats: host first, then phones in the order they joined. */
@@ -122,13 +137,13 @@ class HostSession(hostName: String) : OnlineSession {
 
     fun sendState(state: GameState, deal: Boolean) {
         for ((seat, clientId) in seatToClient) {
-            server.send(clientId, NetMessage.StateSync(Redaction.forSeat(state, seat), seat, deal))
+            transport.send(clientId, NetMessage.StateSync(Redaction.forSeat(state, seat), seat, deal))
         }
     }
 
     fun sendMove(result: MoveResult) {
         for ((seat, clientId) in seatToClient) {
-            server.send(
+            transport.send(
                 clientId,
                 NetMessage.MoveMade(
                     seat = result.playerIndex,
@@ -144,17 +159,19 @@ class HostSession(hostName: String) : OnlineSession {
     }
 
     fun sendToAll(message: NetMessage) {
-        for (clientId in seatToClient.values) server.send(clientId, message)
+        for (clientId in seatToClient.values) transport.send(clientId, message)
     }
 
-    fun sendTo(clientId: Int, message: NetMessage) = server.send(clientId, message)
+    fun sendTo(clientId: Int, message: NetMessage) = transport.send(clientId, message)
+
+    fun disconnect(clientId: Int) = transport.disconnect(clientId)
 
     override fun close() {
         if (closed) return
         closed = true
-        server.stop(NetMessage.GameEnded)
+        transport.stop(NetMessage.GameEnded)
         scope.launch {
-            delay(1_000) // let the "game ended" message reach the other phones
+            delay(2_000) // let the "game ended" message reach the other phones
             scope.cancel()
         }
     }
@@ -165,9 +182,14 @@ class HostSession(hostName: String) : OnlineSession {
 }
 
 /** A phone that joined someone else's game. */
-class ClientSession(val myName: String) : OnlineSession {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val client = LanClient(scope)
+class ClientSession(
+    val myName: String,
+    /** Builds the connection (local network or internet) on the session's own background scope. */
+    transportFactory: (CoroutineScope) -> ClientTransport,
+    override val onlineUid: String? = null,
+) : OnlineSession {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + ignoreErrors)
+    private val client: ClientTransport = transportFactory(scope)
     var hostName: String = ""
 
     /** The first game state, received while still in the lobby. */
@@ -176,8 +198,8 @@ class ClientSession(val myName: String) : OnlineSession {
 
     val incoming get() = client.incoming
 
-    suspend fun connect(address: String, port: Int = NetConfig.GAME_PORT): Boolean {
-        val ok = client.connect(address, port)
+    suspend fun connect(): Boolean {
+        val ok = client.connect()
         if (ok) client.send(NetMessage.Hello(myName.trim(), NetConfig.PROTOCOL_VERSION))
         return ok
     }
@@ -189,7 +211,7 @@ class ClientSession(val myName: String) : OnlineSession {
         closed = true
         client.close(NetMessage.Bye)
         scope.launch {
-            delay(800)
+            delay(1_500)
             scope.cancel()
         }
     }

@@ -1,0 +1,108 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['username', 'displayName'])",
+        "username": {
+          ".validate": "newData.isString() && (newData.val() === data.val() || newData.parent().parent().parent().child('usernames').child(newData.val()).val() === $uid)"
+        },
+        "displayName": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+        },
+        "played": { ".validate": "newData.isNumber()" },
+        "won": { ".validate": "newData.isNumber()" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "room": { ".validate": "newData.isString()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "usernames": {
+      ".read": "auth != null",
+      "$name": {
+        ".write": "auth != null && (data.val() === auth.uid || (!data.exists() && newData.val() === auth.uid))",
+        ".validate": "newData.val() === auth.uid && $name.matches(/^[a-z][a-z0-9_]{2,19}$/)"
+      }
+    },
+
+    "presence": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "friendRequests": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && $to !== $from && (auth.uid === $from || (auth.uid === $to && !newData.exists()))",
+          ".validate": "newData.hasChildren(['username', 'displayName', 'sentAt'])"
+        }
+      }
+    },
+
+    "sentRequests": {
+      "$from": {
+        ".read": "auth != null && auth.uid === $from",
+        "$to": {
+          ".write": "auth != null && $to !== $from && (auth.uid === $from || (auth.uid === $to && !newData.exists()))"
+        }
+      }
+    },
+
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$friend": {
+          ".write": "auth != null && $uid !== $friend && ((auth.uid === $uid && (!newData.exists() || root.child('friendRequests').child($uid).child($friend).exists())) || (auth.uid === $friend && (!newData.exists() || root.child('friendRequests').child($friend).child($uid).exists())))",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+
+    "invites": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$roomId": {
+          ".write": "auth != null && ((auth.uid === $to && !newData.exists()) || (!newData.exists() && (!data.exists() || data.child('fromUid').val() === auth.uid)) || (newData.child('fromUid').val() === auth.uid && root.child('friends').child($to).child(auth.uid).exists() && root.child('rooms').child($roomId).child('info').child('host').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['fromUid', 'fromName', 'sentAt'])"
+        }
+      }
+    },
+
+    "rooms": {
+      "$roomId": {
+        ".write": "auth != null && (data.child('info').child('host').val() === auth.uid || (!data.exists() && (!newData.exists() || newData.child('info').child('host').val() === auth.uid)))",
+        "info": {
+          ".read": "auth != null",
+          ".validate": "newData.hasChildren(['host', 'hostName', 'open'])"
+        },
+        "members": {
+          ".read": "auth != null && root.child('rooms').child($roomId).child('info').child('host').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && (data.exists() || !newData.exists() || root.child('invites').child($uid).child($roomId).exists())"
+          }
+        },
+        "toHost": {
+          ".read": "auth != null && root.child('rooms').child($roomId).child('info').child('host').val() === auth.uid",
+          "$msg": {
+            ".write": "auth != null && !data.exists() && newData.child('from').val() === auth.uid && root.child('rooms').child($roomId).child('members').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['from', 'm'])"
+          }
+        },
+        "toClient": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            "$msg": {
+              ".write": "auth != null && auth.uid === $uid && !newData.exists()"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@ package com.lukman.katakati.net
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -24,9 +25,9 @@ sealed interface ServerEvent {
  * The host phone's game server: accepts other phones over the hotspot / Wi-Fi network and
  * announces the game with a UDP broadcast so other phones can find it automatically.
  */
-class LanServer(private val scope: CoroutineScope) {
-    /** Incoming events, processed in order by one consumer at a time (lobby, then the game). */
-    val events = Channel<ServerEvent>(Channel.UNLIMITED)
+class LanServer(private val scope: CoroutineScope) : HostTransport {
+    private val eventChannel = Channel<ServerEvent>(Channel.UNLIMITED)
+    override val events: ReceiveChannel<ServerEvent> get() = eventChannel
 
     private val connections = ConcurrentHashMap<Int, Connection>()
     private val nextId = AtomicInteger(1)
@@ -36,8 +37,12 @@ class LanServer(private val scope: CoroutineScope) {
     @Volatile
     var advertisement: String? = null
 
+    override fun advertise(hostName: String, players: Int, open: Boolean) {
+        advertisement = if (open) advertisementText(hostName, players) else null
+    }
+
     /** Opens the port. Returns false if it could not be opened (e.g. no network). */
-    suspend fun start(): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun open(): Boolean = withContext(Dispatchers.IO) {
         try {
             val socket = ServerSocket()
             socket.reuseAddress = true
@@ -62,10 +67,10 @@ class LanServer(private val scope: CoroutineScope) {
             val connection = Connection(
                 socket = socket,
                 scope = scope,
-                onMessage = { events.send(ServerEvent.Message(id, it)) },
+                onMessage = { eventChannel.send(ServerEvent.Message(id, it)) },
                 onClosed = {
                     connections.remove(id)
-                    events.trySend(ServerEvent.Left(id))
+                    eventChannel.trySend(ServerEvent.Left(id))
                 },
             )
             connections[id] = connection
@@ -98,15 +103,15 @@ class LanServer(private val scope: CoroutineScope) {
         }
     }
 
-    fun send(clientId: Int, message: NetMessage) {
+    override fun send(clientId: Int, message: NetMessage) {
         connections[clientId]?.send(message)
     }
 
-    fun disconnect(clientId: Int, last: NetMessage? = null) {
+    override fun disconnect(clientId: Int, last: NetMessage?) {
         connections[clientId]?.closeAfter(last)
     }
 
-    fun stop(last: NetMessage? = null) {
+    override fun stop(last: NetMessage?) {
         advertisement = null
         connections.values.forEach { it.closeAfter(last) }
         val socket = serverSocket

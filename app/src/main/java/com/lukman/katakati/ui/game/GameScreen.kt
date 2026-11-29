@@ -5,8 +5,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import com.lukman.katakati.AppContainer
 import com.lukman.katakati.net.ClientSession
 import com.lukman.katakati.net.HostSession
+import com.lukman.katakati.net.OnlineSession
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -102,8 +104,12 @@ fun GameScreen(online: Boolean, onExitToMenu: () -> Unit, onNewGame: () -> Unit)
         appViewModel { GameViewModel(it.gameRepository, it.settings, it.sound, null, it::endOnlineSession) }
     } else {
         when (val session = remember { container.onlineSession }) {
-            is HostSession -> appViewModel { GameViewModel(it.gameRepository, it.settings, it.sound, session, it::endOnlineSession) }
-            is ClientSession -> appViewModel { OnlineClientViewModel(session, it.gameRepository, it.settings, it.sound, it::endOnlineSession) }
+            is HostSession -> appViewModel {
+                GameViewModel(it.gameRepository, it.settings, it.sound, session, it::endOnlineSession, onlineResult(it, session))
+            }
+            is ClientSession -> appViewModel {
+                OnlineClientViewModel(session, it.gameRepository, it.settings, it.sound, it::endOnlineSession, onlineResult(it, session))
+            }
             null -> null
         }
     }
@@ -113,6 +119,10 @@ fun GameScreen(online: Boolean, onExitToMenu: () -> Unit, onNewGame: () -> Unit)
     }
     GameScreenContent(controller, onExitToMenu, onNewGame)
 }
+
+/** Internet games also count on the player's online profile. */
+private fun onlineResult(container: AppContainer, session: OnlineSession): (GameState, Int) -> Unit =
+    if (session.onlineUid == null) { _, _ -> } else { game, seat -> container.online.recordGameResult(game, seat) }
 
 @Composable
 private fun GameScreenContent(controller: GameController, onExitToMenu: () -> Unit, onNewGame: () -> Unit) {

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Style
@@ -37,6 +38,7 @@ import com.lukman.katakati.data.GameRepository
 import com.lukman.katakati.data.SavedGameInfo
 import com.lukman.katakati.game.engine.GameEngine
 import com.lukman.katakati.i18n.LocalStrings
+import com.lukman.katakati.ui.appContainer
 import com.lukman.katakati.ui.appViewModel
 import com.lukman.katakati.ui.components.FeltBackground
 import com.lukman.katakati.ui.components.TableButton
@@ -56,6 +58,7 @@ fun MainMenuScreen(
     onResume: () -> Unit,
     onNewGame: () -> Unit,
     onQuickStart: (Int) -> Unit,
+    onOnline: () -> Unit,
     onHistory: () -> Unit,
     onScoreboard: () -> Unit,
     onSettings: () -> Unit,
@@ -64,6 +67,10 @@ fun MainMenuScreen(
     val s = LocalStrings.current
     val vm = appViewModel { MenuViewModel(it.gameRepository) }
     val saved by vm.savedGame.collectAsStateWithLifecycle()
+    val online = appContainer().online
+    val invites by online.invites.collectAsStateWithLifecycle()
+    val requests by online.incomingRequests.collectAsStateWithLifecycle()
+    val friends by online.friends.collectAsStateWithLifecycle()
 
     FeltBackground {
         Column(
@@ -99,6 +106,14 @@ fun MainMenuScreen(
                 modifier = Modifier.fillMaxWidth(),
                 icon = Icons.Filled.Style,
                 primary = savedGame == null,
+            )
+            Spacer(Modifier.height(10.dp))
+            TableButton(
+                text = s.onlineFriendsMenu,
+                onClick = onOnline,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Filled.Public,
+                subtitle = s.onlineMenuStatus(invites.size, requests.size, friends.count { it.presence.online }),
             )
             Spacer(Modifier.height(10.dp))
             TableButton(

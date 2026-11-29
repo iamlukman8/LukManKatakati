@@ -31,4 +31,15 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    // Friends see this player as "online" while the app is on the screen.
+    override fun onStart() {
+        super.onStart()
+        (application as KatakatiApp).container.online.setForeground(true)
+    }
+
+    override fun onStop() {
+        (application as KatakatiApp).container.online.setForeground(false)
+        super.onStop()
+    }
 }

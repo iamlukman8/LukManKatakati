@@ -277,6 +277,110 @@ abstract class AppStrings {
     abstract val connectionEndedTitle: String
     abstract val connectionEndedMessage: String
 
+    // ----- Internet play: account, friends, invites -----
+    abstract val onlineFriendsMenu: String
+    abstract fun onlineMenuStatus(invites: Int, requests: Int, onlineFriends: Int): String
+    abstract val internetPlayTitle: String
+    abstract val internetPlayDesc: String
+    abstract val hotspotSectionTitle: String
+    abstract val onlineNotReadyTitle: String
+    abstract val onlineNotReadyText: String
+    abstract val playOnHotspotInstead: String
+    abstract val accountIntro: String
+    abstract val login: String
+    abstract val createAccount: String
+    abstract val username: String
+    abstract fun usernameRules(min: Int, max: Int): String
+    abstract val displayName: String
+    abstract val displayNameHint: String
+    abstract val password: String
+    abstract fun passwordRules(min: Int): String
+    abstract val rememberPasswordNote: String
+    abstract fun usernameTooShort(min: Int): String
+    abstract fun usernameTooLong(max: Int): String
+    abstract val usernameMustStartWithLetter: String
+    abstract val usernameAllowedChars: String
+    abstract val usernameTaken: String
+    abstract fun passwordTooShort(min: Int): String
+    abstract val wrongLogin: String
+    abstract val noInternet: String
+    abstract val tooManyTries: String
+    abstract val serverRulesProblem: String
+    abstract val somethingWentWrong: String
+    abstract val signOut: String
+    abstract val signOutConfirm: String
+    abstract fun gamesPlayedShort(n: Int): String
+    abstract fun gamesWonShort(n: Int): String
+    abstract fun friendCount(n: Int): String
+    abstract fun shareUsernameHint(username: String): String
+    abstract val invitesTitle: String
+    abstract fun invitedYouAt(time: String): String
+    abstract val createOnlineGame: String
+    abstract val createOnlineGameDesc: String
+    abstract val friendsTitle: String
+    abstract fun friendsSummary(online: Int, total: Int): String
+    abstract fun newRequests(n: Int): String
+    abstract val onlineFriendsTitle: String
+    abstract val noFriendsYet: String
+    abstract val noFriendsOnline: String
+    abstract val howInternetWorks: String
+    abstract val onlineNow: String
+    abstract val onlinePlaying: String
+    abstract val offlineNow: String
+    abstract fun lastSeenAt(time: String): String
+    abstract fun friendsTab(n: Int): String
+    abstract fun requestsTab(n: Int): String
+    abstract val searchTab: String
+    abstract val findFriends: String
+    abstract val incomingRequestsTitle: String
+    abstract val noIncomingRequests: String
+    abstract val sentRequestsTitle: String
+    abstract val noSentRequests: String
+    abstract val wantsToBeFriends: String
+    abstract val waitingForAnswer: String
+    abstract val accept: String
+    abstract val decline: String
+    abstract val searchByUsername: String
+    abstract val searchHint: String
+    abstract val searching: String
+    abstract val searchFailed: String
+    abstract val tryAgain: String
+    abstract fun noUserFound(query: String): String
+    abstract val thisIsYou: String
+    abstract val alreadyFriends: String
+    abstract val requestSent: String
+    abstract val addFriend: String
+    abstract val acceptRequest: String
+    abstract val cancelRequest: String
+    abstract val removeFriend: String
+    abstract fun removeFriendConfirm(name: String): String
+    abstract val profileTitle: String
+    abstract val profileNotFound: String
+    abstract fun memberSince(date: String): String
+    abstract val statPlayed: String
+    abstract val statWon: String
+    abstract val statWinRate: String
+    abstract val save: String
+    abstract val savedLabel: String
+    abstract val usernameCannotChange: String
+    abstract val creatingRoom: String
+    abstract val createRoomFailed: String
+    abstract val inviteFriendsTitle: String
+    abstract val inviteFriendsHint: String
+    abstract val inviteFailed: String
+    abstract val invite: String
+    abstract val inviteAgain: String
+    abstract val inviteSent: String
+    abstract val joinedRoom: String
+    abstract val waitingForFriends: String
+    abstract val joinOnlineGame: String
+    abstract val roomGone: String
+    abstract val notInvited: String
+    abstract val signInFirst: String
+    abstract val inviteDialogTitle: String
+    abstract fun inviteDialogText(name: String, username: String): String
+    abstract val notNow: String
+
     // ----- About -----
     abstract fun versionLabel(version: String): String
     abstract val appNameLabel: String
@@ -498,7 +602,7 @@ object BanglaStrings : AppStrings() {
     override val modeFriends = "বন্ধুদের সঙ্গে খেলুন"
     override val modeFriendsDesc = "একই ফোনে পালা করে খেলুন। প্রতি পালায় ফোন হাতবদল হবে, কেউ অন্যের কার্ড দেখবে না।"
     override val modeOnline = "অনলাইন / হটস্পট মাল্টিপ্লেয়ার"
-    override val modeOnlineDesc = "প্রত্যেকে নিজের ফোনে খেলুন — একই হটস্পট বা একই Wi‑Fi-তে যুক্ত হয়ে।"
+    override val modeOnlineDesc = "প্রত্যেকে নিজের ফোনে খেলুন — ইন্টারনেটে দূরের বন্ধুদের সাথে, অথবা একই হটস্পট/Wi‑Fi-তে।"
     override fun sameRulesAllModes(target: Int) = "সব ধরনে একই নিয়ম: একই কার্ড বণ্টন, একই পয়েন্ট তালিকা, প্রথমে ${num(target)} পয়েন্টে জয়।"
     override val selectComputersHint = "কতজন কম্পিউটারের বিপক্ষে খেলবেন?"
     override fun youVsComputers(computers: Int) = "আপনি বনাম ${num(computers)} জন কম্পিউটার"
@@ -567,6 +671,117 @@ object BanglaStrings : AppStrings() {
     override val leaveClientMessage = "আপনি বেরিয়ে গেলে আপনার জায়গায় কম্পিউটার খেলবে। পরে আর এই খেলায় ফেরা যাবে না।"
     override val connectionEndedTitle = "সংযোগ বিচ্ছিন্ন"
     override val connectionEndedMessage = "খেলা তৈরিকারীর ফোনের সাথে সংযোগ নেই, অথবা তিনি খেলাটি বন্ধ করেছেন।"
+
+    override val onlineFriendsMenu = "অনলাইনে বন্ধুদের সাথে"
+    override fun onlineMenuStatus(invites: Int, requests: Int, onlineFriends: Int) = when {
+        invites > 0 -> "${num(invites)}টি খেলার আমন্ত্রণ এসেছে!"
+        requests > 0 -> "${num(requests)}টি নতুন ফ্রেন্ড রিকোয়েস্ট"
+        onlineFriends > 0 -> "${num(onlineFriends)} জন বন্ধু এখন অনলাইনে"
+        else -> "ইন্টারনেটে দূরের বন্ধুদের সাথে খেলুন"
+    }
+    override val internetPlayTitle = "ইন্টারনেটে বন্ধুদের সাথে"
+    override val internetPlayDesc = "যে যেখানেই থাকুক — অ্যাকাউন্ট খুলে বন্ধু যোগ করুন, ইনভাইট দিয়ে একসাথে খেলুন"
+    override val hotspotSectionTitle = "একই জায়গায়: হটস্পট / Wi‑Fi (ইন্টারনেট ছাড়া)"
+    override val onlineNotReadyTitle = "অনলাইন সার্ভার এখনো যুক্ত হয়নি"
+    override val onlineNotReadyText =
+        "এই APK-তে ইন্টারনেট খেলার সার্ভার (Firebase) এখনো সেট করা হয়নি। সার্ভার যুক্ত করে নতুন APK বানালে এখানে অ্যাকাউন্ট, বন্ধু ও ইনভাইট চালু হবে। ততক্ষণ হটস্পটে খেলতে পারেন।"
+    override val playOnHotspotInstead = "হটস্পট / Wi‑Fi-তে খেলুন"
+    override val accountIntro = "নিজের ইউজারনেম দিয়ে অ্যাকাউন্ট খুলুন। বন্ধুরা এই ইউজারনেম দিয়ে আপনাকে খুঁজে ফ্রেন্ড রিকোয়েস্ট পাঠাতে পারবে।"
+    override val login = "লগইন"
+    override val createAccount = "নতুন অ্যাকাউন্ট"
+    override val username = "ইউজারনেম"
+    override fun usernameRules(min: Int, max: Int) = "ইংরেজি ছোট হাতের অক্ষর, সংখ্যা ও _ — ${num(min)}–${num(max)} অক্ষর, প্রথমে অক্ষর। পরে বদলানো যাবে না।"
+    override val displayName = "আপনার নাম (সবাই যা দেখবে)"
+    override val displayNameHint = "বাংলাতেও লেখা যাবে, পরে বদলানো যাবে"
+    override val password = "পাসওয়ার্ড"
+    override fun passwordRules(min: Int) = "অন্তত ${num(min)} অক্ষর"
+    override val rememberPasswordNote = "পাসওয়ার্ডটি মনে রাখুন বা লিখে রাখুন — ভুলে গেলে ফেরত আনার ব্যবস্থা নেই।"
+    override fun usernameTooShort(min: Int) = "ইউজারনেম অন্তত ${num(min)} অক্ষরের হতে হবে।"
+    override fun usernameTooLong(max: Int) = "ইউজারনেম সর্বোচ্চ ${num(max)} অক্ষরের হতে পারে।"
+    override val usernameMustStartWithLetter = "ইউজারনেম ইংরেজি অক্ষর (a–z) দিয়ে শুরু করতে হবে।"
+    override val usernameAllowedChars = "ইউজারনেমে শুধু ইংরেজি ছোট হাতের অক্ষর, সংখ্যা আর _ ব্যবহার করা যাবে।"
+    override val usernameTaken = "এই ইউজারনেমটি আগেই অন্য কেউ নিয়েছে। অন্য একটি চেষ্টা করুন।"
+    override fun passwordTooShort(min: Int) = "পাসওয়ার্ড অন্তত ${num(min)} অক্ষরের হতে হবে।"
+    override val wrongLogin = "ইউজারনেম বা পাসওয়ার্ড ভুল।"
+    override val noInternet = "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। ডাটা বা Wi‑Fi চালু করে আবার চেষ্টা করুন।"
+    override val tooManyTries = "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।"
+    override val serverRulesProblem = "অনলাইন সার্ভার অনুমতি দিচ্ছে না — Firebase-এ Database Rules ঠিকমতো বসানো হয়নি।"
+    override val somethingWentWrong = "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।"
+    override val signOut = "লগ আউট"
+    override val signOutConfirm = "লগ আউট করবেন? আবার খেলতে ইউজারনেম ও পাসওয়ার্ড দিয়ে লগইন করতে হবে।"
+    override fun gamesPlayedShort(n: Int) = "খেলা ${num(n)}"
+    override fun gamesWonShort(n: Int) = "জয় ${num(n)}"
+    override fun friendCount(n: Int) = "বন্ধু ${num(n)}"
+    override fun shareUsernameHint(username: String) = "বন্ধুদের আপনার ইউজারনেম @$username জানিয়ে দিন — তারা খুঁজে রিকোয়েস্ট পাঠাতে পারবে।"
+    override val invitesTitle = "খেলার আমন্ত্রণ"
+    override fun invitedYouAt(time: String) = "আপনাকে খেলতে ডেকেছেন · $time"
+    override val createOnlineGame = "নতুন খেলা তৈরি করুন"
+    override val createOnlineGameDesc = "খেলা খুলে বন্ধুদের ইনভাইট পাঠান (২–৪ জন)"
+    override val friendsTitle = "বন্ধুরা"
+    override fun friendsSummary(online: Int, total: Int) =
+        if (total == 0) "ইউজারনেম দিয়ে খুঁজে বন্ধু যোগ করুন" else "${num(total)} জন বন্ধু · ${num(online)} জন অনলাইনে"
+    override fun newRequests(n: Int) = "${num(n)}টি নতুন ফ্রেন্ড রিকোয়েস্ট"
+    override val onlineFriendsTitle = "এখন অনলাইনে"
+    override val noFriendsYet = "এখনো কোনো বন্ধু নেই। “খুঁজুন” থেকে বন্ধুর ইউজারনেম লিখে রিকোয়েস্ট পাঠান।"
+    override val noFriendsOnline = "এই মুহূর্তে কোনো বন্ধু অনলাইনে নেই।"
+    override val howInternetWorks = "ইন্টারনেট খেলায় খেলা তৈরিকারীর ফোন নিয়ম মেনে খেলা চালায়, আর প্রত্যেকে শুধু নিজের কার্ড দেখে — হটস্পট খেলার মতোই। সামান্য ইন্টারনেট ডাটা খরচ হয়।"
+    override val onlineNow = "অনলাইনে"
+    override val onlinePlaying = "অনলাইনে · খেলায় আছেন"
+    override val offlineNow = "অফলাইন"
+    override fun lastSeenAt(time: String) = "শেষ দেখা: $time"
+    override fun friendsTab(n: Int) = "বন্ধু (${num(n)})"
+    override fun requestsTab(n: Int) = if (n > 0) "রিকোয়েস্ট (${num(n)})" else "রিকোয়েস্ট"
+    override val searchTab = "খুঁজুন"
+    override val findFriends = "বন্ধু খুঁজুন"
+    override val incomingRequestsTitle = "আপনার কাছে আসা রিকোয়েস্ট"
+    override val noIncomingRequests = "নতুন কোনো রিকোয়েস্ট নেই।"
+    override val sentRequestsTitle = "আপনার পাঠানো রিকোয়েস্ট"
+    override val noSentRequests = "অপেক্ষমাণ কোনো রিকোয়েস্ট নেই।"
+    override val wantsToBeFriends = "বন্ধু হতে চান"
+    override val waitingForAnswer = "উত্তরের অপেক্ষায়"
+    override val accept = "গ্রহণ করুন"
+    override val decline = "বাতিল"
+    override val searchByUsername = "ইউজারনেম লিখে খুঁজুন"
+    override val searchHint = "যেমন: rahim_01 — প্রথম কয়েকটা অক্ষর লিখলেও হবে"
+    override val searching = "খোঁজা হচ্ছে…"
+    override val searchFailed = "খোঁজা যায়নি। ইন্টারনেট সংযোগ দেখুন।"
+    override val tryAgain = "আবার চেষ্টা করুন"
+    override fun noUserFound(query: String) = "“$query” নামে কাউকে পাওয়া যায়নি।"
+    override val thisIsYou = "এটা আপনি"
+    override val alreadyFriends = "আপনার বন্ধু"
+    override val requestSent = "রিকোয়েস্ট পাঠানো হয়েছে"
+    override val addFriend = "রিকোয়েস্ট পাঠান"
+    override val acceptRequest = "ফ্রেন্ড রিকোয়েস্ট গ্রহণ করুন"
+    override val cancelRequest = "রিকোয়েস্ট ফিরিয়ে নিন"
+    override val removeFriend = "বন্ধু তালিকা থেকে সরান"
+    override fun removeFriendConfirm(name: String) = "$name-কে বন্ধু তালিকা থেকে সরাবেন? পরে আবার রিকোয়েস্ট পাঠাতে পারবেন।"
+    override val profileTitle = "প্রোফাইল"
+    override val profileNotFound = "এই প্রোফাইলটি পাওয়া যায়নি।"
+    override fun memberSince(date: String) = "যোগ দিয়েছেন: $date"
+    override val statPlayed = "খেলা"
+    override val statWon = "জয়"
+    override val statWinRate = "জয়ের হার"
+    override val save = "সংরক্ষণ করুন"
+    override val savedLabel = "সংরক্ষণ হয়েছে ✓"
+    override val usernameCannotChange = "ইউজারনেম বদলানো যায় না, তবে নাম যেকোনো সময় বদলাতে পারবেন।"
+    override val creatingRoom = "খেলা তৈরি হচ্ছে…"
+    override val createRoomFailed = "খেলা তৈরি করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
+    override val inviteFriendsTitle = "বন্ধুদের ইনভাইট করুন"
+    override val inviteFriendsHint = "সবুজ বিন্দু মানে বন্ধুটি এখন অ্যাপে আছেন। ইনভাইট পেলে তার ফোনে বার্তা আসবে, “যোগ দিন” চাপলেই এই খেলায় চলে আসবেন।"
+    override val inviteFailed = "ইনভাইট পাঠানো যায়নি। আবার চেষ্টা করুন।"
+    override val invite = "ইনভাইট"
+    override val inviteAgain = "পাঠানো হয়েছে"
+    override val inviteSent = "ইনভাইট পাঠানো হয়েছে — অপেক্ষা করুন"
+    override val joinedRoom = "খেলায় যোগ দিয়েছেন ✓"
+    override val waitingForFriends = "বন্ধুদের যোগ দেওয়ার অপেক্ষায়…"
+    override val joinOnlineGame = "অনলাইন খেলায় যোগ"
+    override val roomGone = "এই খেলাটি আর নেই — খেলা তৈরিকারী হয়তো বন্ধ করে দিয়েছেন।"
+    override val notInvited = "এই খেলায় যোগ দেওয়ার ইনভাইট নেই বা সেটি বাতিল হয়েছে।"
+    override val signInFirst = "আগে অনলাইন অ্যাকাউন্টে লগইন করুন।"
+    override val inviteDialogTitle = "খেলার আমন্ত্রণ!"
+    override fun inviteDialogText(name: String, username: String) =
+        "$name" + (if (username.isNotEmpty()) " (@$username)" else "") + " আপনাকে ফুটাফুটি তাশ খেলতে ডাকছেন। এখনই যোগ দেবেন?"
+    override val notNow = "এখন না"
 
     override fun versionLabel(version: String) = "সংস্করণ ${digits(version)}"
     override val appNameLabel = "অ্যাপের নাম"
@@ -784,7 +999,7 @@ object EnglishStrings : AppStrings() {
     override val modeFriends = "Play with Friends"
     override val modeFriendsDesc = "Take turns on the same phone. The phone is passed on each turn, so nobody sees another hand."
     override val modeOnline = "Online / Hotspot Multiplayer"
-    override val modeOnlineDesc = "Everyone plays on their own phone — connected to the same hotspot or Wi‑Fi."
+    override val modeOnlineDesc = "Everyone plays on their own phone — with friends anywhere over the internet, or on the same hotspot / Wi‑Fi."
     override fun sameRulesAllModes(target: Int) = "Same rules in every mode: same deal, same scoring table, first to $target points wins."
     override val selectComputersHint = "How many computer opponents?"
     override fun youVsComputers(computers: Int) = "You vs $computers computer${if (computers == 1) "" else "s"}"
@@ -853,6 +1068,117 @@ object EnglishStrings : AppStrings() {
     override val leaveClientMessage = "If you leave, the computer takes your seat. You cannot rejoin this game."
     override val connectionEndedTitle = "Connection lost"
     override val connectionEndedMessage = "The connection to the host's phone was lost, or the host closed the game."
+
+    override val onlineFriendsMenu = "Play online with friends"
+    override fun onlineMenuStatus(invites: Int, requests: Int, onlineFriends: Int) = when {
+        invites > 0 -> if (invites == 1) "You have a game invite!" else "You have $invites game invites!"
+        requests > 0 -> if (requests == 1) "1 new friend request" else "$requests new friend requests"
+        onlineFriends > 0 -> if (onlineFriends == 1) "1 friend online now" else "$onlineFriends friends online now"
+        else -> "Play over the internet, wherever your friends are"
+    }
+    override val internetPlayTitle = "Play with friends over the internet"
+    override val internetPlayDesc = "Wherever everyone is — make an account, add friends and invite them to a game"
+    override val hotspotSectionTitle = "Same place: hotspot / Wi‑Fi (no internet)"
+    override val onlineNotReadyTitle = "Online server not connected yet"
+    override val onlineNotReadyText =
+        "This APK was built without the internet game server (Firebase). Once the server is added and a new APK is built, accounts, friends and invites appear here. Meanwhile you can play over a hotspot."
+    override val playOnHotspotInstead = "Play over hotspot / Wi‑Fi"
+    override val accountIntro = "Create an account with your own username. Friends find you by this username and send you a friend request."
+    override val login = "Log in"
+    override val createAccount = "New account"
+    override val username = "Username"
+    override fun usernameRules(min: Int, max: Int) = "Lower-case English letters, digits and _ — $min–$max characters, starting with a letter. It can't be changed later."
+    override val displayName = "Your name (what everyone sees)"
+    override val displayNameHint = "Bengali is fine too; you can change it later"
+    override val password = "Password"
+    override fun passwordRules(min: Int) = "At least $min characters"
+    override val rememberPasswordNote = "Remember or write down your password — there is no way to recover it."
+    override fun usernameTooShort(min: Int) = "The username needs at least $min characters."
+    override fun usernameTooLong(max: Int) = "The username can have at most $max characters."
+    override val usernameMustStartWithLetter = "The username must start with an English letter (a–z)."
+    override val usernameAllowedChars = "Only lower-case English letters, digits and _ are allowed in a username."
+    override val usernameTaken = "Someone already has this username. Please try another one."
+    override fun passwordTooShort(min: Int) = "The password needs at least $min characters."
+    override val wrongLogin = "Wrong username or password."
+    override val noInternet = "No internet connection. Turn on mobile data or Wi‑Fi and try again."
+    override val tooManyTries = "Too many attempts. Please wait a little and try again."
+    override val serverRulesProblem = "The online server refused access — the Database Rules were not set up in Firebase."
+    override val somethingWentWrong = "Something went wrong. Please try again."
+    override val signOut = "Log out"
+    override val signOutConfirm = "Log out? You'll need your username and password to log in again."
+    override fun gamesPlayedShort(n: Int) = "Games $n"
+    override fun gamesWonShort(n: Int) = "Wins $n"
+    override fun friendCount(n: Int) = "Friends $n"
+    override fun shareUsernameHint(username: String) = "Tell your friends your username @$username so they can find you and send a request."
+    override val invitesTitle = "Game invites"
+    override fun invitedYouAt(time: String) = "Invited you to play · $time"
+    override val createOnlineGame = "Create a game"
+    override val createOnlineGameDesc = "Open a game and invite friends (2–4 players)"
+    override val friendsTitle = "Friends"
+    override fun friendsSummary(online: Int, total: Int) =
+        if (total == 0) "Find friends by their username" else "$total friends · $online online"
+    override fun newRequests(n: Int) = if (n == 1) "1 new friend request" else "$n new friend requests"
+    override val onlineFriendsTitle = "Online now"
+    override val noFriendsYet = "No friends yet. Use “Search” to look up a friend's username and send a request."
+    override val noFriendsOnline = "None of your friends are online right now."
+    override val howInternetWorks = "In internet games the host's phone runs the rules and everyone sees only their own cards — just like hotspot games. It uses a little mobile data."
+    override val onlineNow = "Online"
+    override val onlinePlaying = "Online · in a game"
+    override val offlineNow = "Offline"
+    override fun lastSeenAt(time: String) = "Last seen: $time"
+    override fun friendsTab(n: Int) = "Friends ($n)"
+    override fun requestsTab(n: Int) = if (n > 0) "Requests ($n)" else "Requests"
+    override val searchTab = "Search"
+    override val findFriends = "Find friends"
+    override val incomingRequestsTitle = "Requests to you"
+    override val noIncomingRequests = "No new requests."
+    override val sentRequestsTitle = "Requests you sent"
+    override val noSentRequests = "No pending requests."
+    override val wantsToBeFriends = "Wants to be friends"
+    override val waitingForAnswer = "Waiting for an answer"
+    override val accept = "Accept"
+    override val decline = "Decline"
+    override val searchByUsername = "Search by username"
+    override val searchHint = "For example rahim_01 — the first few letters are enough"
+    override val searching = "Searching…"
+    override val searchFailed = "Search failed. Check the internet connection."
+    override val tryAgain = "Try again"
+    override fun noUserFound(query: String) = "Nobody found with “$query”."
+    override val thisIsYou = "That's you"
+    override val alreadyFriends = "Your friend"
+    override val requestSent = "Request sent"
+    override val addFriend = "Add friend"
+    override val acceptRequest = "Accept friend request"
+    override val cancelRequest = "Take back the request"
+    override val removeFriend = "Remove friend"
+    override fun removeFriendConfirm(name: String) = "Remove $name from your friends? You can send a request again later."
+    override val profileTitle = "Profile"
+    override val profileNotFound = "This profile could not be found."
+    override fun memberSince(date: String) = "Joined: $date"
+    override val statPlayed = "Games"
+    override val statWon = "Wins"
+    override val statWinRate = "Win rate"
+    override val save = "Save"
+    override val savedLabel = "Saved ✓"
+    override val usernameCannotChange = "The username can't be changed, but you can change your name any time."
+    override val creatingRoom = "Creating the game…"
+    override val createRoomFailed = "Could not create the game. Check the internet connection and try again."
+    override val inviteFriendsTitle = "Invite friends"
+    override val inviteFriendsHint = "A green dot means the friend has the app open. They get a message and join this game by tapping “Join”."
+    override val inviteFailed = "Could not send the invite. Please try again."
+    override val invite = "Invite"
+    override val inviteAgain = "Sent"
+    override val inviteSent = "Invite sent — waiting"
+    override val joinedRoom = "Joined the game ✓"
+    override val waitingForFriends = "Waiting for friends to join…"
+    override val joinOnlineGame = "Join online game"
+    override val roomGone = "This game is no longer available — the host may have closed it."
+    override val notInvited = "You don't have an invite for this game, or it was withdrawn."
+    override val signInFirst = "Please log in to your online account first."
+    override val inviteDialogTitle = "Game invite!"
+    override fun inviteDialogText(name: String, username: String) =
+        name + (if (username.isNotEmpty()) " (@$username)" else "") + " invites you to play Futafuti Tash. Join now?"
+    override val notNow = "Not now"
 
     override fun versionLabel(version: String) = "Version $version"
     override val appNameLabel = "App name"

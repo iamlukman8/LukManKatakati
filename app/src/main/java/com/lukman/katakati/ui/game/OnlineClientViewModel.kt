@@ -23,6 +23,8 @@ class OnlineClientViewModel(
     settingsRepository: SettingsRepository,
     sound: SoundManager,
     private val closeSession: () -> Unit,
+    /** Called once when a game ends: (final state, this phone's seat). */
+    private val onGameFinished: (GameState, Int) -> Unit = { _, _ -> },
 ) : TableViewModel(sound, settingsRepository, TableRole.CLIENT) {
 
     private var recordedGameId: Long? = null
@@ -115,5 +117,6 @@ class OnlineClientViewModel(
         if (recordedGameId == game.gameId) return
         recordedGameId = game.gameId
         viewModelScope.launch { repository.recordFinishedGame(game, clearSaved = false) }
+        onGameFinished(game, _ui.value.viewerIndex)
     }
 }

@@ -81,16 +81,26 @@ When you tap **নতুন খেলা** (or ২/৩/৪ জনের খে�
    - In simulated games Hard beat Easy about 65% and Medium about 57% of the time; in 4-player games Hard wins about 31% (a fair share is 25%). The turned-over draw card makes the game partly luck, so even Hard cannot win every game.
    - The AI only receives public information (its own hand, the center, collected cards, scores, card counts). It never sees other hands or the draw pile, and its cards are never shown. Its turns have a short "thinking" pause and the same card animations.
 2. **Play with Friends:** 2–4 people take turns on one phone; a "pass the phone" screen hides each hand.
-3. **Online / Hotspot Multiplayer:** each person plays on their own phone.
+3. **Online / Hotspot Multiplayer:** each person plays on their own phone — over the internet or over a hotspot.
+
+   **Internet (friends in different places)** — menu → **অনলাইনে বন্ধুদের সাথে**
+   - Each player creates an account with their own **username** and password, and has a **profile** (name, games played, wins, win rate).
+   - **Search by username**, send a **friend request**; the other player accepts it in **রিকোয়েস্ট** and you become friends.
+   - Friends show a green dot while they have the app open (and "in a game" while playing).
+   - **Create a game** and tap **Invite** next to friends. They get an invite pop-up anywhere in the app and tap **Join**.
+   - Same rules and the same privacy as hotspot games: the host phone runs the game, each phone receives only its own cards.
+   - A short internet drop is fine (messages wait); a player gone for ~25 s is replaced by the computer.
+   - Needs a free Firebase project once — see **[FIREBASE_SETUP.md](FIREBASE_SETUP.md)**. Without it the rest of the app works as before.
+
+   **Hotspot / Wi‑Fi (same place, no internet)**
    - One phone turns on its **mobile hotspot** (or all phones join the same Wi‑Fi). That phone taps **খেলা তৈরি করুন** (Host); the others tap **খেলায় যোগ দিন** (Join). Nearby games appear automatically; you can also type the host's address (shown on the host screen, e.g. `192.168.43.1`).
    - **No internet data is used.** The host phone runs the rules and sends each phone only its own cards.
    - If a player leaves, the computer takes over their seat. If the host leaves, the game ends for everyone.
-   - Undo is not available in hotspot games, and hotspot games are not saved for "continue later".
-   - Playing over the **internet** (players in different places) needs an online server, which is not included.
+   - Undo is not available in hotspot or internet games, and they are not saved for "continue later".
 
 ## 4. Features
 
-- 2, 3 or 4 players: against the computer, pass-and-play on one phone, or one phone each over hotspot / Wi‑Fi.
+- 2, 3 or 4 players: against the computer, pass-and-play on one phone, one phone each over hotspot / Wi‑Fi, or over the internet with friends (accounts, friend requests, online status, invites).
 - Every screen requested: Splash, Main Menu, Game Mode Selection, Player Selection, Player Name Setup, Game Table (dealing animation, turn indicator, center cards, draw pile, player hand), Round Result, Scoreboard, Game History, Winner Celebration, Settings, About (+ Player Profile and How to Play).
 - Original card artwork drawn in code (no image files), 3D flip, dealing, play, collect and draw animations.
 - Sound effects (bundled WAV files) with mute; vibration with on/off.
@@ -125,16 +135,22 @@ LukManKatakati/
         │   ├── data/         GameRepository.kt, SettingsRepository.kt
         │   ├── data/db/      AppDatabase.kt, Daos.kt, Entities.kt
         │   ├── net/          NetProtocol.kt, Connection.kt, LanServer.kt, LanClient.kt, LanDiscovery.kt,
-        │   │                 NetworkInfo.kt, OnlineSession.kt   (hotspot / Wi‑Fi multiplayer)
+        │   │                 NetworkInfo.kt, OnlineSession.kt, Transport.kt   (multiplayer protocol, hotspot transport)
+        │   ├── online/       OnlineRepository.kt (account, friends, presence, invites), FirebaseTransports.kt
+        │   │                 (internet rooms), FirebaseBackend.kt, OnlineModels.kt
         │   ├── audio/        SoundManager.kt
         │   ├── i18n/         AppStrings.kt (Bengali + English)
         │   └── ui/           AppViewModelFactory.kt, theme/, components/, navigation/, splash/, menu/,
-        │                     mode/, setup/, online/, game/, result/, history/, stats/, settings/, about/
-        └── test/java/com/lukman/katakati/  GameEngineTest.kt, TableViewTest.kt, ComputerPlayerTest.kt, RedactionTest.kt
+        │                     mode/, setup/, online/, internet/, game/, result/, history/, stats/, settings/, about/
+        └── test/java/com/lukman/katakati/  GameEngineTest.kt, TableViewTest.kt, ComputerPlayerTest.kt, RedactionTest.kt,
+                                            UsernamesTest.kt
+firebase/database.rules.json                (security rules to paste into the Firebase console)
 ```
 
 Architecture: MVVM. `GameEngine` is a pure rules engine (no Android code). `GameViewModel` runs local games and the
-host side of hotspot games; `OnlineClientViewModel` runs a joined phone; both share `TableViewModel` (animations).
+host side of hotspot / internet games; `OnlineClientViewModel` runs a joined phone; both share `TableViewModel` (animations).
+Hotspot and internet games use the same messages (`NetMessage`); only the transport differs (`LanServer`/`LanClient`
+or `FirebaseHostTransport`/`FirebaseClientTransport`, which pass the messages through a Realtime Database "room").
 Compose screens draw the state. Room stores everything locally.
 
 ## 6. Versions
