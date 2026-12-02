@@ -1,0 +1,13 @@
+{
+  "versionCode": 80,
+  "versionName": "5.9.6",
+  "size": 37223822,
+  "sha256": "3db13726adf66e828930846ed176cd82428b3072d8f26761b151fe600bc4dc2d",
+  "apk": [
+    "https://raw.githubusercontent.com/iamlukman8/LukManKatakati/futafuti-updates/FutaFuti-Tash-5.9.6.apk",
+    "https://cdn.jsdelivr.net/gh/iamlukman8/LukManKatakati@futafuti-updates/FutaFuti-Tash-5.9.6.apk"
+  ],
+  "notes_bn": "বন্ধু খোঁজা ও ফ্রেন্ড রিকোয়েস্ট আরও পাকা করা হয়েছে: অন্যজনের গেম বন্ধ থাকলেও খুঁজে পাওয়া ও রিকোয়েস্ট পাঠানোর ব্যবস্থা। দুজনেরই 5.9.6 লাগবে। Voices: elevenlabs.io",
+  "notes_en": "Friend search and requests made sturdier: made to work even while the other player's game is closed. Both players need 5.9.6. Voices: elevenlabs.io",
+  "date": "2026-12-26"
+}
