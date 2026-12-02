@@ -1,0 +1,13 @@
+{
+  "versionCode": 36,
+  "versionName": "4.1.0",
+  "size": 17188155,
+  "sha256": "feee6d14f8da07cb1cf9999c94ccdeba62d0e1f0b38203c94ff2933fdd448078",
+  "apk": [
+    "https://raw.githubusercontent.com/iamlukman8/LukManKatakati/futafuti-updates/FutaFuti-Tash-4.1.0.apk",
+    "https://cdn.jsdelivr.net/gh/iamlukman8/LukManKatakati@futafuti-updates/FutaFuti-Tash-4.1.0.apk"
+  ],
+  "notes_bn": "Google ও Facebook লগইন এখন ফোনের ভেতরেই হয় — ব্রাউজার খোলে না। Google: ফোনের Google অ্যাকাউন্ট বেছে নিন। Facebook: Facebook অ্যাপ দিয়ে। সমস্যা হলে পরিষ্কার বার্তা দেখায়।",
+  "notes_en": "Google and Facebook sign-in now happen inside the phone — no browser. Google: pick a Google account on the phone. Facebook: through the Facebook app. Clear messages if something goes wrong.",
+  "date": "2026-12-15"
+}
