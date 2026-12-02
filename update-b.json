@@ -1,0 +1,14 @@
+{
+  "versionCode": 30,
+  "versionName": "3.6.0",
+  "size": 17012027,
+  "sha256": "7ca13311f0672405f51b7feee71a6db6419b460adc23b0f00c6d1f7a48196f07",
+  "apk": [
+    "https://raw.githubusercontent.com/iamlukman8/LukManKatakati/futafuti-updates/FutaFuti-Tash-B-3.6.0.apk",
+    "https://cdn.jsdelivr.net/gh/iamlukman8/LukManKatakati@futafuti-updates/FutaFuti-Tash-B-3.6.0.apk"
+  ],
+  "notes_bn": "রিকভারি ইমেইল: পাসওয়ার্ড বা আইডি ভুলে গেলে ইমেইলে ফ্রি লিংক আসবে, সেখান থেকে নতুন পাসওয়ার্ড দিয়ে অ্যাকাউন্ট ও বন্ধু তালিকা ফেরত। অ্যাকাউন্ট খোলার সময় বা প্রোফাইল থেকে ইমেইল যোগ করা যায়।",
+  "notes_en": "Recovery email: forgot your password or ID? A free link is emailed to you; set a new password and your account and friends come back. Add the email when signing up or from your profile.",
+  "date": "2026-12-11",
+  "appId": "com.futafuti.tash"
+}
