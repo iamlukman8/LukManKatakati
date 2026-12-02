@@ -1,0 +1,14 @@
+{
+  "versionCode": 43,
+  "versionName": "4.8.0",
+  "size": 17360187,
+  "sha256": "2197a5f717fa34438b220f28fc9ebbc8fd481f649ecf9921086d972d12d87cba",
+  "apk": [
+    "https://raw.githubusercontent.com/iamlukman8/LukManKatakati/futafuti-updates/FutaFuti-Tash-B-4.8.0.apk",
+    "https://cdn.jsdelivr.net/gh/iamlukman8/LukManKatakati@futafuti-updates/FutaFuti-Tash-B-4.8.0.apk"
+  ],
+  "notes_bn": "হটস্পট খেলা ঠিক করা হলো: আর IP লিখতে হবে না — যে ফোনই হটস্পট চালাক, যে ফোন খেলা খোলে তার খেলা নিজে থেকেই তালিকায় আসে, JOIN চাপলেই হয়। খেলোয়াড়দের আসল নাম দেখায়, 'খেলোয়াড় ১/২' নয়।",
+  "notes_en": "Hotspot games fixed: no more typing an IP — whichever phone runs the hotspot, the game of the phone that created it shows up by itself; just tap JOIN. Players' real names show instead of 'Player 1/2'.",
+  "date": "2026-12-22",
+  "appId": "com.futafuti.tash"
+}
