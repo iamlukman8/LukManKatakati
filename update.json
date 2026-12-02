@@ -1,0 +1,13 @@
+{
+  "versionCode": 16,
+  "versionName": "2.5.0",
+  "size": 15667419,
+  "sha256": "b3cc44dcb0d35b31130b64d5d5af74c77d976fb6a69b9216cca771a724268ba3",
+  "apk": [
+    "https://raw.githubusercontent.com/iamlukman8/LukManKatakati/futafuti-updates/FutaFuti-Tash-2.5.0.apk",
+    "https://cdn.jsdelivr.net/gh/iamlukman8/LukManKatakati@futafuti-updates/FutaFuti-Tash-2.5.0.apk"
+  ],
+  "notes_bn": "চ্যাট এখন সাথে সাথে খেলোয়াড়ের পাশে দেখায়; ভয়েস আরও পরিষ্কার; নেট বা কলের পর দ্রুত আবার যুক্ত হয়; ব্যাটারি কম খরচ।",
+  "notes_en": "Chat now appears next to each player; clearer voice; faster reconnect after network loss or a call; less battery use.",
+  "date": "2026-12-04"
+}
