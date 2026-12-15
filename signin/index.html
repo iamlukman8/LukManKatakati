@@ -43,10 +43,12 @@
     bn: { pickG: "আপনার Google অ্যাকাউন্ট বেছে নিন", pickF: "Facebook দিয়ে চালিয়ে যান", toFb: "Facebook-এ যাচ্ছে…",
           done: "সাইন ইন হয়েছে। গেমে ফিরে যাচ্ছে…", back: "গেমে ফিরে যান", cancel: "বাতিল করে গেমে ফিরুন",
           cancelled: "বাতিল হয়েছে। গেমে ফিরে যান।", off: "এই লগইন এখনো চালু হয়নি।", bad: "লিংকটা ঠিক নেই বা পুরনো হয়ে গেছে। গেম থেকে আবার চেষ্টা করুন।",
+          fbReview: "Facebook লগইন এখন Meta-র অনুমোদনের অপেক্ষায়, তাই আপাতত শুধু পরীক্ষক অ্যাকাউন্টে কাজ করে। Facebook কোনো এরর দেখালে ফিরে এসে Google বা ইমেইল দিয়ে ঢুকুন।",
           note: "শুধু ফুটাফুটি তাশ অ্যাপ এই সাইন-ইন পায়। পাসওয়ার্ড এখানে রাখা হয় না।", privacy: "গোপনীয়তা নীতি" },
     en: { pickG: "Choose your Google account", pickF: "Continue with Facebook", toFb: "Going to Facebook…",
           done: "Signed in. Going back to the game…", back: "Back to the game", cancel: "Cancel and go back",
           cancelled: "Cancelled. Go back to the game.", off: "This sign-in isn't switched on yet.", bad: "This link is wrong or too old. Try again from the game.",
+          fbReview: "Facebook sign-in is waiting for Meta's approval, so for now it only works for tester accounts. If Facebook shows an error, come back and use Google or email.",
           note: "Only the FutaFuti Tash app gets this sign-in. No password is kept here.", privacy: "Privacy policy" }
   };
   var $ = function (id) { return document.getElementById(id); };
@@ -134,6 +136,9 @@
     var url = "https://www.facebook.com/v21.0/dialog/oauth?client_id=" + encodeURIComponent(CFG.facebookAppId) +
       "&redirect_uri=" + encodeURIComponent(PAGE) + "&response_type=token&scope=public_profile,email&state=" + encodeURIComponent(s.st);
     show($("fb"), t.pickF, url);
+    // while Meta has not approved the app, Facebook only lets testers in: say so instead of
+    // sending everyone straight to Facebook's error page
+    if (CFG.facebookReview) { say(t.fbReview); return; }
     say(t.toFb);
     location.replace(url);
   }
