@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ফুটাফুটি তাশ — সাইন ইন</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: radial-gradient(circle at 50% 20%, #1f4d37, #0c1f16 70%); color: #f5ecd2;
+         font-family: "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif; }
+  .card { width: min(420px, 90vw); background: rgba(10, 25, 18, .85); border: 1px solid #c9a447;
+          border-radius: 20px; padding: 26px 22px; text-align: center; box-shadow: 0 10px 40px #0008; }
+  h1 { color: #e7c769; font-size: 24px; margin: 0 0 6px; }
+  p { line-height: 1.55; margin: 10px 0; }
+  .btn { display: block; margin: 14px auto 0; padding: 14px 18px; border-radius: 26px; font-size: 17px;
+         font-weight: 700; text-decoration: none; border: 0; width: 100%; box-sizing: border-box; cursor: pointer; }
+  .back { background: #e7c769; color: #1b1b1b; }
+  .fb { background: #1877f2; color: #fff; }
+  .muted { color: #f5ecd2aa; font-size: 13px; }
+  .hide { display: none; }
+  #gbtn { display: flex; justify-content: center; margin-top: 14px; min-height: 44px; }
+  a.link { color: #e7c769; }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="card">
+  <h1>ফুটাফুটি তাশ</h1>
+  <p id="msg"></p>
+  <div id="gbtn"></div>
+  <a id="fb" class="btn fb hide" href="#"></a>
+  <a id="back" class="btn back hide" href="#"></a>
+  <p><a id="cancel" class="link hide" href="#"></a></p>
+  <p class="muted" id="note"></p>
+</div>
+<script>
+(function () {
+  "use strict";
+  var CFG = window.FUTA_CONFIG || {};
+  var T = {
+    bn: { pickG: "আপনার Google অ্যাকাউন্ট বেছে নিন", pickF: "Facebook দিয়ে চালিয়ে যান", toFb: "Facebook-এ যাচ্ছে…",
+          done: "সাইন ইন হয়েছে। গেমে ফিরে যাচ্ছে…", back: "গেমে ফিরে যান", cancel: "বাতিল করে গেমে ফিরুন",
+          cancelled: "বাতিল হয়েছে। গেমে ফিরে যান।", off: "এই লগইন এখনো চালু হয়নি।", bad: "লিংকটা ঠিক নেই বা পুরনো হয়ে গেছে। গেম থেকে আবার চেষ্টা করুন।",
+          note: "শুধু ফুটাফুটি তাশ অ্যাপ এই সাইন-ইন পায়। পাসওয়ার্ড এখানে রাখা হয় না।", privacy: "গোপনীয়তা নীতি" },
+    en: { pickG: "Choose your Google account", pickF: "Continue with Facebook", toFb: "Going to Facebook…",
+          done: "Signed in. Going back to the game…", back: "Back to the game", cancel: "Cancel and go back",
+          cancelled: "Cancelled. Go back to the game.", off: "This sign-in isn't switched on yet.", bad: "This link is wrong or too old. Try again from the game.",
+          note: "Only the FutaFuti Tash app gets this sign-in. No password is kept here.", privacy: "Privacy policy" }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var PAGE = location.origin + location.pathname;
+  var params = new URLSearchParams(location.hash.slice(1));
+  var lang = "bn", t = T.bn;
+  function say(s) { $("msg").textContent = s; }
+  function show(el, text, href) { el.textContent = text; if (href) el.href = href; el.classList.remove("hide"); }
+  function b64u(bytes) { var s = ""; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function unb64u(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+    var b = atob(s), out = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; }
+  function save(st, v) { try { sessionStorage.setItem("ft_" + st, JSON.stringify(v)); } catch (e) {} }
+  function load(st) { try { return JSON.parse(sessionStorage.getItem("ft_" + st) || "null"); } catch (e) { return null; } }
+  function forget(st) { try { sessionStorage.removeItem("ft_" + st); } catch (e) {} }
+  function appOk(a) { return (CFG.apps || []).indexOf(a) >= 0; }
+  function intentUrl(s, query) {
+    return "intent://signin?" + query + "#Intent;scheme=futafuti;package=" + s.app + ";end";
+  }
+  function goBack(url) {
+    show($("back"), t.back, url);
+    $("cancel").classList.add("hide");
+    try { location.href = url; } catch (e) {}
+  }
+  function handBack(s, provider, token) {
+    var key = unb64u(s.k);
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var plain = new TextEncoder().encode(JSON.stringify({ p: provider, t: token, ts: Date.now() }));
+    crypto.subtle.importKey("raw", key, { name: "AES-GCM" }, false, ["encrypt"]).then(function (k) {
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, tagLength: 128 }, k, plain);
+    }).then(function (ct) {
+      var all = new Uint8Array(12 + ct.byteLength); all.set(iv, 0); all.set(new Uint8Array(ct), 12);
+      forget(s.st);
+      say(t.done);
+      goBack(intentUrl(s, "st=" + encodeURIComponent(s.st) + "&d=" + b64u(all)));
+    });
+  }
+  function cancelBack(s) {
+    forget(s.st);
+    say(t.cancelled);
+    goBack(intentUrl(s, "st=" + encodeURIComponent(s.st) + "&x=cancel"));
+  }
+
+  // ---- back from Facebook: #access_token=…&state=…  (or #error=…)
+  if (params.get("state") && (params.get("access_token") || params.get("error"))) {
+    var s0 = load(params.get("state"));
+    history.replaceState(null, "", PAGE);
+    if (!s0) { say(T.bn.bad + " / " + T.en.bad); return; }
+    lang = s0.l === "en" ? "en" : "bn"; t = T[lang]; document.documentElement.lang = lang;
+    if (params.get("access_token")) handBack(s0, "facebook", params.get("access_token"));
+    else cancelBack(s0);
+    return;
+  }
+
+  // ---- started from the game: #p=google|facebook&st=…&k=…&app=…&l=bn|en
+  var s = { p: params.get("p"), st: params.get("st"), k: params.get("k"), app: params.get("app"), l: params.get("l") };
+  lang = s.l === "en" ? "en" : "bn"; t = T[lang]; document.documentElement.lang = lang;
+  $("note").innerHTML = "";
+  $("note").appendChild(document.createTextNode(t.note + " "));
+  var pl = document.createElement("a"); pl.className = "link"; pl.href = "../privacy.html"; pl.textContent = t.privacy; $("note").appendChild(pl);
+  // the secret must not stay in the address bar or the history
+  history.replaceState(null, "", PAGE);
+  if (!s.st || !s.k || !appOk(s.app) || (s.p !== "google" && s.p !== "facebook")) { say(t.bad); return; }
+  save(s.st, s);
+  show($("cancel"), t.cancel, "#");
+  $("cancel").onclick = function (e) { e.preventDefault(); cancelBack(s); };
+
+  if (s.p === "google") {
+    if (!CFG.googleClientId) { say(t.off); return; }
+    say(t.pickG);
+    var gs = document.createElement("script");
+    gs.src = "https://accounts.google.com/gsi/client"; gs.async = true;
+    gs.onload = function () {
+      google.accounts.id.initialize({
+        client_id: CFG.googleClientId,
+        callback: function (r) { if (r && r.credential) handBack(s, "google", r.credential); },
+        ux_mode: "popup", auto_select: false, itp_support: true
+      });
+      google.accounts.id.renderButton($("gbtn"), { theme: "outline", size: "large", shape: "pill", text: "continue_with", locale: lang, width: 300 });
+      google.accounts.id.prompt();
+    };
+    document.head.appendChild(gs);
+  } else {
+    if (!CFG.facebookAppId) { say(t.off); return; }
+    var url = "https://www.facebook.com/v21.0/dialog/oauth?client_id=" + encodeURIComponent(CFG.facebookAppId) +
+      "&redirect_uri=" + encodeURIComponent(PAGE) + "&response_type=token&scope=public_profile,email&state=" + encodeURIComponent(s.st);
+    show($("fb"), t.pickF, url);
+    say(t.toFb);
+    location.replace(url);
+  }
+})();
+</script>
+</body>
+</html>
