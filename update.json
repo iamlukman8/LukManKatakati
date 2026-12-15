@@ -1,0 +1,13 @@
+{
+  "versionCode": 31,
+  "versionName": "3.7.0",
+  "size": 17024315,
+  "sha256": "34b2d4eb26610043e7a0ff5754bd1702752d3640e6f6d101f842ad9a216b1f9a",
+  "apk": [
+    "https://raw.githubusercontent.com/iamlukman8/LukManKatakati/futafuti-updates/FutaFuti-Tash-3.7.0.apk",
+    "https://cdn.jsdelivr.net/gh/iamlukman8/LukManKatakati@futafuti-updates/FutaFuti-Tash-3.7.0.apk"
+  ],
+  "notes_bn": "হটস্পট/একই ওয়াইফাইয়ে খেলা আরও নির্ভরযোগ্য: ইন্টারনেট ছাড়া হটস্পটেও, মোবাইল ডাটা চালু থাকলেও খেলা খুঁজে পাওয়া ও যোগ দেওয়া যায়। আমন্ত্রণ: বন্ধু অফলাইন থাকলেও জমা থাকে, অ্যাপ খুললেই পাবে; পৌঁছেছে / রাজি / রাজি না — দেখা যায়, আবার পাঠানো যায়।",
+  "notes_en": "Hotspot / same Wi-Fi play is more reliable: the game is found and joined on a hotspot without internet, even with mobile data on. Invitations wait for offline friends and arrive when they open the app; see delivered / accepted / declined, and send again.",
+  "date": "2026-12-15"
+}
