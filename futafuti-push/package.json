@@ -1,0 +1,10 @@
+{
+  "name": "futafuti-push",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "test": "node test.js" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": { "bindings": {
+    "FIREBASE_KEY": { "description": "Firebase service account: the whole text of the .json file" },
+    "PLAYERS": { "description": "Phones and friend lists of the players" } } }
+}
