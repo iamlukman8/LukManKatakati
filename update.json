@@ -1,0 +1,13 @@
+{
+  "versionCode": 135,
+  "versionName": "6.4.0",
+  "size": 66047155,
+  "sha256": "a4406568b27c2b3ab929e492e34559a212d37f41c8ec2361001d5429802e1947",
+  "apk": [
+    "https://raw.githubusercontent.com/iamlukman8/LukManKatakati/futafuti-updates/FutaFuti-Tash-6.4.0.apk",
+    "https://cdn.jsdelivr.net/gh/iamlukman8/LukManKatakati@futafuti-updates/FutaFuti-Tash-6.4.0.apk"
+  ],
+  "notes_bn": "নতুন: সবার অনলাইন খেলা এখন সবাই লাইভ দেখতে পারে, সব সময়। হোম পেজে \"লাইভ খেলা\" চাপলে দেখাবে কে কার সাথে এক রুমে খেলছে। নামে চাপ দিলেই আসল 3D টেবিলে তাদের চাল লাইভ দেখা যায়। কারো হাতের তাস কেউ দেখে না। লাইভ দেখাতে হলে যে রুম খুলেছে তারও এই আপডেট লাগবে। আগের আপডেটে: \"খেলব\" চাপলে বন্ধুর কাছে খবর যায়, \"আসছি\" চাপলে সোজা বন্ধুর রুমে ঢোকে। প্রথমবার নোটিফিকেশনের অনুমতি দিন। তাশের নিয়ম আগের মতোই। সবাই আপডেট করুন। Voices: elevenlabs.io, Fish Audio. Laughs: freesound (nicStage CC-BY, Eneasz CC0, scottemoil CC0, Nanakisan CC-BY) via ESC-50, CC BY-NC",
+  "notes_en": "New: everybody can watch every online game live, always. Tap \"Live games\" on the home page to see who plays with whom; tap the names and you are at their real 3D table, move by move. Nobody's hand is ever shown. The host needs this update too. From the last update: \"Play\" tells your friend that you want to play, \"Coming\" goes straight into the room. Please allow notifications the first time. The rules are the same. Everybody please update. Voices: elevenlabs.io, Fish Audio. Laughs: freesound (nicStage CC-BY, Eneasz CC0, scottemoil CC0, Nanakisan CC-BY) via ESC-50, CC BY-NC",
+  "date": "2027-01-01"
+}
